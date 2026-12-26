@@ -1,0 +1,22 @@
+# Build settings of Mest, used by package.ps1.
+change-id = "ignore"
+
+[build]
+description = "Mest 0.2.0"
+docs = false
+extended = false
+
+[llvm]
+# The prebuilt LLVM of the Rust project needs a newer Visual C++ library than VS 2022 has.
+download-ci-llvm = false
+# Only the x86 backend: a smaller compiler that builds faster.
+targets = "X86"
+experimental-targets = ""
+link-jobs = 2
+
+[rust]
+channel = "stable"
+debuginfo-level = 0
+incremental = false
+# The regular library matches official Rust. package.ps1 adds the small one.
+std-features = ["panic-unwind", "backtrace"]

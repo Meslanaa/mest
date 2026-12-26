@@ -70,7 +70,12 @@ pub fn parse<'a>(sess: &'a Session) -> ast::Crate {
                     )
                 }
             });
-            parser.parse_crate_mod()
+            match &sess.io.input {
+                Input::File(file) if file.extension().is_some_and(|e| e == "mest") => {
+                    parser.parse_mest_main()
+                }
+                _ => parser.parse_crate_mod(),
+            }
         })
         .unwrap_or_else(|parse_error| {
             let guar: ErrorGuaranteed = parse_error.emit_err();

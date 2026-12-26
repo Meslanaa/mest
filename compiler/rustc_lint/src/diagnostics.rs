@@ -1179,6 +1179,34 @@ pub(crate) enum InvalidReferenceCastingDiag<'tcx> {
     },
 }
 
+// mest_memory.rs
+#[derive(Diagnostic)]
+#[diag("this builds a whole `Vec` only to get one number from it")]
+#[help("use `{$instead}` on the iterator itself, without `collect`")]
+pub(crate) struct NeedlessCollect {
+    #[label("every item is stored in memory here")]
+    pub collect: Span,
+    pub instead: &'static str,
+}
+
+#[derive(Diagnostic)]
+#[diag("this array puts {$kib} KiB on the stack, which can crash the program")]
+#[note("the main thread has 1024 KiB of stack on Windows, other threads have 2048 KiB")]
+#[help("use `vec![value; length]` to keep it on the heap")]
+pub(crate) struct LargeStackArray {
+    pub kib: u64,
+}
+
+#[derive(Diagnostic)]
+#[diag("the whole file is kept in memory, but only one line is used at a time")]
+#[help(
+    "for large files, read line by line: `for line in BufReader::new(File::open(path)?).lines()`"
+)]
+pub(crate) struct WholeFileRead {
+    #[label("the lines are used here")]
+    pub lines: Span,
+}
+
 // map_unit_fn.rs
 #[derive(Diagnostic)]
 #[diag("`Iterator::map` call that discard the iterator's values")]

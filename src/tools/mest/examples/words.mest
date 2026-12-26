@@ -1,0 +1,16 @@
+let mut counts = HashMap::new();
+
+for file in args() {
+    for line in read_lines(file)? {
+        for word in line?.split_whitespace() {
+            *counts.entry(word.to_string()).or_insert(0) += 1;
+        }
+    }
+}
+
+let mut words: Vec<_> = counts.into_iter().collect();
+words.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+
+for (word, count) in words.iter().take(10) {
+    println!("{count:>6} {word}");
+}

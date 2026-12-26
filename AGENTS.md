@@ -1,3 +1,17 @@
+# This repository is Mest
+
+Mest is an independent fork of Rust. Mest's own changes were written with the help of an
+LLM. They must never be sent to `rust-lang/rust`, `rust-lang/cargo` or another repository of
+the Rust Project. For work inside this fork:
+
+- Mest's code is in `src/tools/mest`, `compiler/rustc_lint/src/mest_memory.rs`,
+  `compiler/rustc_parse/src/parser/mest.rs` and the `src/tools/cargo` submodule.
+- Build and package with `src/tools/mest/package.ps1`.
+- Measure size, speed and memory with `src/tools/mest/bench/run.py` before changing a default.
+  A default must not make large programs slower.
+
+Everything below comes from the Rust Project and applies to changes meant for Rust.
+
 # Agent instructions
 
 ## LLM usage policy

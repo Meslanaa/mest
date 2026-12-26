@@ -1326,6 +1326,7 @@ impl str {
     /// ```
     #[stable(feature = "rust1", since = "1.0.0")]
     #[inline]
+    #[rustc_diagnostic_item = "str_lines"]
     pub fn lines(&self) -> Lines<'_> {
         Lines(self.split_inclusive('\n').map(LinesMap))
     }

@@ -59,6 +59,7 @@ mod levels;
 pub mod lifetime_syntax;
 mod macro_expr_fragment_specifier_2024_migration;
 mod map_unit_fn;
+mod mest_memory;
 mod multiple_supertrait_upcastable;
 mod non_ascii_idents;
 mod non_fmt_panic;
@@ -108,6 +109,7 @@ use let_underscore::*;
 use lifetime_syntax::*;
 use macro_expr_fragment_specifier_2024_migration::*;
 use map_unit_fn::*;
+use mest_memory::*;
 use multiple_supertrait_upcastable::*;
 use non_ascii_idents::*;
 use non_fmt_panic::NonPanicFmt;
@@ -254,6 +256,7 @@ late_lint_methods!(
             LetUnderscore: LetUnderscore,
             LifetimeSyntax: LifetimeSyntax,
             MapUnitFn: MapUnitFn,
+            MestMemory: MestMemory,
             // Depends on types used in type definitions
             MissingCopyImplementations: MissingCopyImplementations,
             MissingDebugImplementations: MissingDebugImplementations,
@@ -402,6 +405,9 @@ fn register_builtins(store: &mut LintStore) {
     );
 
     add_lint_group!("deprecated_safe", DEPRECATED_SAFE_2024);
+
+    // Enabled by the Mest cargo. `whole_file_read` is left out: it is noise for small files.
+    add_lint_group!("mest_memory", NEEDLESS_COLLECT, LARGE_STACK_ARRAY);
 
     add_lint_group!(
         "unknown_or_malformed_diagnostic_attributes",
