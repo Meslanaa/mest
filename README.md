@@ -5,9 +5,9 @@
 
 # Mest
 
-Mest is a fork of the [Rust](https://www.rust-lang.org) compiler. It uses the same code and packages as Rust and builds smaller programs that run just as fast. The compiler also warns about wasted memory, and small programs need no `fn main`.
+Mest is an open-source programming language, made as a fork of the [Rust](https://www.rust-lang.org) compiler. It uses the same code and packages as Rust and builds smaller programs that run just as fast. The compiler also warns about wasted memory, and small programs need no `fn main`.
 
-There is a [website](https://meslanaa.github.io/mest/), a [guide](src/tools/mest/GUIDE.md) and a [download page](https://github.com/Meslanaa/mest/releases/latest). If you want to publish your own version, read [FORKING.md](FORKING.md).
+There is a [website](https://meslanaa.github.io/mest/) ([Türkçe](https://meslanaa.github.io/mest/tr/)), a [guide](src/tools/mest/GUIDE.md) and a [download page](https://github.com/Meslanaa/mest/releases/latest). If you want to publish your own version, read [FORKING.md](FORKING.md).
 
 ## Install
 
