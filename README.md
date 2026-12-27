@@ -31,7 +31,7 @@ You can also unpack the [zip](https://github.com/Meslanaa/mest/releases/latest) 
 
 ## Smaller programs
 
-Release builds are optimized across all packages, and they use a standard library without the backtrace printer. Rust has an even smaller library mode, but it made sorting six times slower in our test, so Mest keeps the fast versions.
+Release builds use a standard library without the backtrace printer, and the program is optimized together with it. The packages are built side by side, as in Rust, so large projects don't have to wait for one long final step. Rust has an even smaller library mode, but it made sorting six times slower in our test, so Mest keeps the fast versions.
 
 ## The short form
 
@@ -82,27 +82,27 @@ AI agents don't know Mest yet. Tell yours to run `mest guide` first. It prints w
 
 ## Mest and Rust
 
-We built the same source with official Rust 1.101.0 and with Mest 0.2.0, using the default release settings of each, on Windows 11 with 12 threads and 32 GB of memory. The programs printed the same results in every test.
+We built the same source with official Rust 1.101.0 and with Mest 0.3.0, using the default release settings of each, on Windows 11 with 12 cores and 32 GB of memory. The programs printed the same results in every test.
 
 | | Rust | Mest |
 |---|---:|---:|
 | Size of a small program, word counter | 155 KB | **84 KB** |
-| Size of a real project, ripgrep 14.1 | 4.73 MB | **3.90 MB** |
-| Counting words, 18 MB of text | **135 ms** | 140 ms |
-| Text formatting and parsing, 5 million lines | 1.54 s | **1.45 s** |
-| Sorting, 20 million numbers, 2 million strings | 1.88 s | 1.85 s |
-| Large data, 2 GB list and a map with 10 million inserts | 2.49 s | **2.29 s** |
-| Threads, 1000 at once, 2 million messages | 249 ms | 250 ms |
-| Slowest frame of a game loop, 60 frames per second, 600 MB world | 5.07 ms | 5.27 ms |
-| Searching source code, ripgrep, Rust's compiler and library | 424 ms | 420 ms |
+| Size of a real project, ripgrep 14.1 | 4.73 MB | **3.94 MB** |
+| Counting words, 18 MB of text | 134 ms | 138 ms |
+| Text formatting and parsing, 5 million lines | 1.52 s | **1.44 s** |
+| Sorting, 20 million numbers, 2 million strings | 1.76 s | 1.76 s |
+| Large data, 2 GB list and a map with 10 million inserts | 2.60 s | **2.32 s** |
+| Threads, 1000 at once, 2 million messages | 245 ms | 249 ms |
+| Slowest frame of a game loop, 60 frames per second, 600 MB world | 5.97 ms | 6.00 ms |
+| Searching source code, ripgrep, Rust's compiler and library | 611 ms | 617 ms |
 | Peak memory, large data test | 2153 MB | 2153 MB |
 | Peak memory, game loop | 669 MB | 669 MB |
-| Building a small program, word counter | **1.07 s** | 2.42 s |
-| Building a real project, ripgrep, all packages | **18 s** | 81 s |
+| Building a small program, word counter | **1.17 s** | 2.43 s |
+| Building a real project, ripgrep, all packages | **19 s** | 25 s |
 
 A result in bold is better by more than 4%. Smaller differences are within normal variation.
 
-Building takes two to five times as long with Mest. For a very large project, the [guide](src/tools/mest/GUIDE.md) shows a setting that builds faster but loses the smaller size.
+Building still takes longer with Mest. ripgrep needs about a third more time than with Rust, where Mest 0.2.0 needed four times as long. Small programs take two to four times as long, a few seconds in our tests. The [guide](src/tools/mest/GUIDE.md) shows how to use Rust's own settings, which build faster and give a bigger program.
 
 Part of the size difference comes from settings you can also turn on in Rust, and in ripgrep they account for most of it. Memory use was the same in these tests, because the programs fill it with their own data.
 
@@ -118,7 +118,7 @@ To repeat the measurements, use [`src/tools/mest/bench/run.py`](src/tools/mest/b
 | Platforms | Nearly all | 64-bit Windows for now |
 | rustfmt, Clippy, editor support | Yes | Not included. They work on your `.rs` files |
 
-All 6,509 tests of Rust's core, alloc and std pass with the small library. Of 22,095 compiler tests, 22,094 pass, and the last one also fails with official Rust on the same computer. In Cargo's tests, 5 fail because Mest has different default settings. The other failures there come from the test computer (Turkish Windows messages, no permission for symlinks) or from parts that Mest leaves out. ripgrep's own 406 tests pass.
+All 6,509 tests of Rust's core, alloc and std pass with the small library. Of 22,095 compiler tests, 22,094 pass, and the last one also fails with official Rust on the same computer. Of the 4,071 Cargo tests that ran, 3,959 pass. 5 fail because Mest has different default settings, and the rest come from the test computer (Turkish Windows messages, no permission for symlinks) or from parts that Mest leaves out. ripgrep's own 406 tests pass.
 
 ## Build it yourself
 

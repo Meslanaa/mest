@@ -59,9 +59,9 @@ try:
     stress = build("stress", HERE / "stress", "stress.exe", 1)
     timed = lambda _, s: float(re.search(rb"time (\d+)", s)[1])
     for m in ("text", "sort", "threads", "data"):
-        measure(m, stress, [m], a.rounds, lambda s: re.split(rb" time ", s)[0], timed)
+        measure(m, stress, [m], a.rounds * 5 if m == "threads" else a.rounds, lambda s: re.split(rb" time ", s)[0], timed)
     worst = lambda _, s: float(re.search(rb"worst ([\d.]+)", s)[1])
-    measure("game", stress, ["game"], 3, lambda s: re.split(rb" frame ", s)[0], worst)
+    measure("game", stress, ["game"], 11, lambda s: re.split(rb" frame ", s)[0], worst)
     if a.ripgrep:
         rg = build("ripgrep", a.ripgrep, "rg.exe", 1)
         lines = lambda s: hashlib.sha256(b"\n".join(sorted(s.splitlines()))).digest()
