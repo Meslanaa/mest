@@ -2574,6 +2574,29 @@ unsafe extern "C" {
     pub(crate) fn LLVMRustBufferLen(p: &Buffer) -> usize;
     pub(crate) fn LLVMRustBufferFree(p: &'static mut Buffer);
     pub(crate) fn LLVMRustModuleCost<'ll>(M: Module<'ll>) -> u64;
+    pub(crate) fn LLVMRustModuleSize<'ll>(M: Module<'ll>) -> u64;
+    pub(crate) fn LLVMRustPrepareParts<'ll>(
+        M: Module<'ll>,
+        Suffix: *const c_char,
+        PartSize: u64,
+        MaxParts: size_t,
+    ) -> size_t;
+    pub(crate) fn LLVMRustPlanSize<'ll>(M: Module<'ll>) -> size_t;
+    pub(crate) fn LLVMRustPlanParts<'ll>(
+        M: Module<'ll>,
+        Parts: size_t,
+        Suffix: *const c_char,
+        InlineSize: u64,
+        Plan: *mut u8,
+    );
+    pub(crate) fn LLVMRustParsePart<'ll>(
+        Context: Context<'ll>,
+        Data: *const u8,
+        len: usize,
+        Identifier: *const c_char,
+        Plan: *const u8,
+        Index: size_t,
+    ) -> Option<Module<'ll>>;
     pub(crate) fn LLVMRustModuleInstructionStats<'ll>(M: Module<'ll>) -> u64;
 
     pub(crate) fn LLVMRustModuleSerialize<'ll>(

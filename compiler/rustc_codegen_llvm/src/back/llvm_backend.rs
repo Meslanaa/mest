@@ -8,6 +8,7 @@ use std::marker::PhantomData;
 use std::mem::ManuallyDrop;
 use std::path::PathBuf;
 use std::ptr;
+use std::sync::Arc;
 
 use rustc_ast::expand::allocator::AllocatorMethod;
 use rustc_codegen_ssa::back::lto::ThinModule;
@@ -16,7 +17,9 @@ use rustc_codegen_ssa::back::write::{
     TargetMachineFactoryFn, ThinLtoInput,
 };
 use rustc_codegen_ssa::traits::{CodegenBackend, ExtraBackendMethods, WriteBackendMethods};
-use rustc_codegen_ssa::{CompiledModule, CompiledModules, CrateInfo, ModuleCodegen, TargetConfig};
+use rustc_codegen_ssa::{
+    CompiledModule, CompiledModules, CrateInfo, ModuleCodegen, ModuleKind, TargetConfig,
+};
 use rustc_data_structures::profiling::SelfProfilerRef;
 use rustc_errors::{DiagCtxt, DiagCtxtHandle};
 use rustc_metadata::EncodedMetadata;
@@ -104,22 +107,52 @@ impl WriteBackendMethods for LlvmCodegenBackend {
         exported_symbols_for_lto: &[String],
         each_linked_rlib_for_lto: &[PathBuf],
         modules: Vec<FatLtoInput<Self>>,
-    ) -> CompiledModule {
+    ) -> Vec<CompiledModule> {
+        let split = cgcx.split.is_some()
+            && modules.iter().any(|module| {
+                matches!(module, FatLtoInput::InMemory(m)
+                    if Self::skip_optimize_before_fat_lto(cgcx, m))
+            });
         let mut module = back::lto::run_fat(
             cgcx,
             &sess.prof,
             shared_emitter,
-            tm_factory,
+            Arc::clone(&tm_factory),
             exported_symbols_for_lto,
             each_linked_rlib_for_lto,
             modules,
         );
+        if split {
+            return back::parts::optimize_and_codegen(
+                cgcx,
+                &sess.prof,
+                shared_emitter,
+                tm_factory,
+                module,
+                true,
+            );
+        }
 
         let dcx = DiagCtxt::new(Box::new(shared_emitter.clone()));
         let dcx = dcx.handle();
         back::lto::run_pass_manager(cgcx, &sess.prof, dcx, &mut module, false);
 
-        back::write::codegen(cgcx, &sess.prof, shared_emitter, module, &cgcx.module_config)
+        vec![back::write::codegen(cgcx, &sess.prof, shared_emitter, module, &cgcx.module_config)]
+    }
+    fn skip_optimize_before_fat_lto(
+        cgcx: &CodegenContext,
+        module: &ModuleCodegen<Self::Module>,
+    ) -> bool {
+        module.kind == ModuleKind::Regular && back::parts::worth_splitting_program(cgcx, module)
+    }
+    fn optimize_and_codegen_parts(
+        cgcx: &CodegenContext,
+        prof: &SelfProfilerRef,
+        shared_emitter: &SharedEmitter,
+        tm_factory: TargetMachineFactoryFn<LlvmCodegenBackend>,
+        module: ModuleCodegen<Self::Module>,
+    ) -> Vec<CompiledModule> {
+        back::parts::optimize_and_codegen(cgcx, prof, shared_emitter, tm_factory, module, false)
     }
     fn run_thin_lto(
         cgcx: &CodegenContext,
@@ -510,10 +543,21 @@ impl ModuleLlvm {
         buffer: &[u8],
         dcx: DiagCtxtHandle<'_>,
     ) -> Self {
+        Self::parse_with(cgcx, tm_factory, name, dcx, |llcx| {
+            back::lto::parse_module(llcx, name, buffer, dcx)
+        })
+    }
+
+    pub(crate) fn parse_with(
+        cgcx: &CodegenContext,
+        tm_factory: TargetMachineFactoryFn<LlvmCodegenBackend>,
+        name: &CStr,
+        dcx: DiagCtxtHandle<'_>,
+        parse: impl for<'ll> FnOnce(llvm::Context<'ll>) -> llvm::Module<'ll>,
+    ) -> Self {
         unsafe {
             let llcx_raw = create_context_and_set_fewer_names(cgcx.fewer_names);
-            let llmod_raw =
-                back::lto::parse_module(llvm::wrap_llcx(llcx_raw), name, buffer, dcx).llmod_raw();
+            let llmod_raw = parse(llvm::wrap_llcx(llcx_raw)).llmod_raw();
             let tm = tm_factory(dcx, TargetMachineFactoryConfig::new(cgcx, name.to_str().unwrap()));
 
             ModuleLlvm {

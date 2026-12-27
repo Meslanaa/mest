@@ -43,7 +43,26 @@ pub trait WriteBackendMethods: Clone + 'static {
         exported_symbols_for_lto: &[String],
         each_linked_rlib_for_lto: &[PathBuf],
         modules: Vec<FatLtoInput<Self>>,
-    ) -> CompiledModule;
+    ) -> Vec<CompiledModule>;
+    /// Whether `optimize_and_codegen_fat_lto` wants this module without prior optimization, because
+    /// it will optimize the result in parts. Only asked if [`CodegenContext::split`] is set.
+    fn skip_optimize_before_fat_lto(
+        _cgcx: &CodegenContext,
+        _module: &ModuleCodegen<Self::Module>,
+    ) -> bool {
+        false
+    }
+    /// Optimizes and compiles a module, if possible in several parts at the same time.
+    fn optimize_and_codegen_parts(
+        cgcx: &CodegenContext,
+        prof: &SelfProfilerRef,
+        shared_emitter: &SharedEmitter,
+        _tm_factory: TargetMachineFactoryFn<Self>,
+        mut module: ModuleCodegen<Self::Module>,
+    ) -> Vec<CompiledModule> {
+        Self::optimize(cgcx, prof, shared_emitter, &mut module, &cgcx.module_config);
+        vec![Self::codegen(cgcx, prof, shared_emitter, module, &cgcx.module_config)]
+    }
     /// Performs thin LTO by performing necessary global analysis and returning two
     /// lists, one of the modules that need optimization and another for modules that
     /// can simply be copied over from the incr. comp. cache.

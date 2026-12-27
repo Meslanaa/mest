@@ -2374,6 +2374,9 @@ options! {
         "this option has been removed \
         (use a corresponding *eabi target instead)",
         removed: Err),
+    split_codegen: Option<usize> = (None, parse_opt_number, [TRACKED],
+        "optimize big crates in parts of about this many LLVM instructions on several cores \
+        (Mest, 0: choose the size, default: do not split)"),
     #[rustc_lint_opt_deny_field_access("use `Session::split_debuginfo` instead of this field")]
     split_debuginfo: Option<SplitDebuginfo> = (None, parse_split_debuginfo, [TRACKED],
         "how to handle split-debuginfo, a platform-specific option"),

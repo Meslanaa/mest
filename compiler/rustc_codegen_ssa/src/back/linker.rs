@@ -1780,10 +1780,22 @@ pub(crate) fn linked_symbols(
         }
     }
 
+    linked_symbols_of(tcx, crate_type, |_| true)
+}
+
+/// The symbols of the selected crates that have to be linked even if nothing refers to them.
+pub(crate) fn linked_symbols_of(
+    tcx: TyCtxt<'_>,
+    crate_type: CrateType,
+    select: impl Fn(CrateNum) -> bool,
+) -> Vec<(String, SymbolExportKind)> {
     let mut symbols = Vec::new();
 
     let export_threshold = symbol_export::crates_export_threshold(&[crate_type]);
     for_each_exported_symbols_include_dep(tcx, crate_type, |symbol, info, cnum| {
+        if !select(cnum) {
+            return;
+        }
         if info.level.is_below_threshold(export_threshold) && !tcx.is_compiler_builtins(cnum)
             || info.used
             || info.rustc_std_internal_symbol

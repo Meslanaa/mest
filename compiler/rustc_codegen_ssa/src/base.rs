@@ -12,7 +12,7 @@ use rustc_ast::expand::allocator::{
 use rustc_attr_ir::lang_items::LangItem;
 use rustc_attr_ir::target::Target;
 use rustc_attr_ir::{DebuggerVisualizerType, EiiDecl, EiiImpl, OptimizeAttr, find_attr};
-use rustc_data_structures::fx::{FxHashMap, FxIndexMap, FxIndexSet};
+use rustc_data_structures::fx::{FxHashMap, FxHashSet, FxIndexMap, FxIndexSet};
 use rustc_data_structures::profiling::{get_resident_set_size, print_time_passes_entry};
 use rustc_data_structures::sync::{IntoDynSyncSend, par_map};
 use rustc_data_structures::unord::UnordMap;
@@ -1069,6 +1069,7 @@ impl CrateInfo {
             compiler_builtins,
             profiler_runtime: None,
             is_no_builtins: Default::default(),
+            without_bitcode: Default::default(),
             native_libraries: Default::default(),
             used_libraries: tcx.native_libraries(LOCAL_CRATE).iter().map(Into::into).collect(),
             crate_name: UnordMap::with_capacity(n_crates),
@@ -1168,6 +1169,31 @@ impl CrateInfo {
                 });
         }
 
+        // Fat LTO merges only the crates that have bitcode. The others are linked as they are, and
+        // whatever they use from the merged crates has to stay visible to them.
+        let mut symbols_used_by_objects = Vec::new();
+        if tcx.sess.lto() == config::Lto::Fat {
+            let mut without_bitcode = FxHashSet::default();
+            drop(crate::back::link::each_linked_rlib(&info, None, &mut |cnum, path| {
+                if let Some(symbols) = crate::back::lto::symbols_used_without_bitcode(tcx, path) {
+                    without_bitcode.insert(cnum);
+                    symbols_used_by_objects.extend(symbols);
+                }
+            }));
+            if !without_bitcode.is_empty() {
+                for (&crate_type, linked_symbols) in info.linked_symbols.iter_mut() {
+                    if !matches!(crate_type, CrateType::Rlib | CrateType::StaticLib) {
+                        linked_symbols.extend(crate::back::linker::linked_symbols_of(
+                            tcx,
+                            crate_type,
+                            |cnum| without_bitcode.contains(&cnum),
+                        ));
+                    }
+                }
+            }
+            info.without_bitcode = without_bitcode;
+        }
+
         let mut each_linked_rlib_for_lto = Vec::new();
         let mut each_linked_rlib_file_for_lto = Vec::new();
         if tcx.sess.lto() != config::Lto::No && tcx.sess.lto() != config::Lto::ThinLocal {
@@ -1186,6 +1212,7 @@ impl CrateInfo {
         // Compute the set of symbols we need to retain when doing LTO (if we need to)
         info.exported_symbols_for_lto =
             crate::back::lto::exported_symbols_for_lto(tcx, &each_linked_rlib_for_lto);
+        info.exported_symbols_for_lto.extend(symbols_used_by_objects);
 
         let embed_visualizers = tcx.crate_types().iter().any(|&crate_type| match crate_type {
             CrateType::Executable | CrateType::Dylib | CrateType::Cdylib | CrateType::Sdylib => {

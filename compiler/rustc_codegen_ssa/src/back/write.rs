@@ -354,6 +354,9 @@ pub struct CodegenContext {
     ///
     /// Depends on [`WriteBackendMethods::supports_parallel()`] and `--jobs-backend`.
     pub parallel: Option<NonZero<usize>>,
+    /// Optimize big modules in parts (`-C split-codegen`), see `rustc_codegen_llvm::back::parts`.
+    /// The number is the size of a part in LLVM instructions, 0 lets the backend choose.
+    pub split: Option<usize>,
 }
 
 fn generate_thin_lto_work<B: WriteBackendMethods>(
@@ -761,6 +764,9 @@ pub(crate) enum WorkItemResult<B: WriteBackendMethods> {
     /// The backend has finished compiling a CGU, nothing more required.
     Finished(CompiledModule),
 
+    /// The backend has finished compiling a CGU, and wrote it in several parts.
+    FinishedParts(Vec<CompiledModule>),
+
     /// The backend has finished compiling a CGU, which now needs to go through
     /// fat LTO.
     NeedsFatLto(FatLtoInput<B>),
@@ -819,9 +825,26 @@ fn execute_optimize_work_item<B: WriteBackendMethods>(
     prof: &SelfProfilerRef,
     new_incr_comp_session_dir: Option<&Path>,
     shared_emitter: SharedEmitter,
+    tm_factory: TargetMachineFactoryFn<B>,
     mut module: ModuleCodegen<B::Module>,
 ) -> WorkItemResult<B> {
     let _timer = prof.generic_activity_with_arg("codegen_module_optimize", &*module.name);
+
+    if cgcx.split.is_some() && module.kind == ModuleKind::Regular {
+        if cgcx.lto == Lto::Fat {
+            if B::skip_optimize_before_fat_lto(cgcx, &module) {
+                return WorkItemResult::NeedsFatLto(FatLtoInput::InMemory(module));
+            }
+        } else {
+            return WorkItemResult::FinishedParts(B::optimize_and_codegen_parts(
+                cgcx,
+                prof,
+                &shared_emitter,
+                tm_factory,
+                module,
+            ));
+        }
+    }
 
     B::optimize(cgcx, prof, &shared_emitter, &mut module, &cgcx.module_config);
 
@@ -964,7 +987,7 @@ fn do_fat_lto<B: WriteBackendMethods>(
     exported_symbols_for_lto: &[String],
     each_linked_rlib_for_lto: &[PathBuf],
     needs_fat_lto: Vec<FatLtoInput<B>>,
-) -> CompiledModule {
+) -> Vec<CompiledModule> {
     let _timer = sess.prof.verbose_generic_activity("LLVM_fatlto");
 
     let dcx = DiagCtxt::new(Box::new(shared_emitter.clone()));
@@ -1262,6 +1285,25 @@ fn start_executing_work<B: WriteBackendMethods>(
 
     let stack_size = sess.opts.recommended_stack_size;
 
+    // Parts have several object files and no bitcode, so other outputs need the usual way.
+    let can_split = sess.opts.incremental.is_none()
+        && !sess.opts.cg.linker_plugin_lto.enabled()
+        && matches!(sess.lto(), Lto::No | Lto::ThinLocal | Lto::Fat)
+        && opt_level != OptLevel::No
+        && regular_config.emit_obj == EmitObj::ObjectCode(BitcodeSection::None)
+        && !sess.opts.output_types.contains_key(&OutputType::Object)
+        && !regular_config.emit_bc
+        && !regular_config.emit_ir
+        && !regular_config.emit_asm
+        && !regular_config.emit_thin_lto_summary
+        && !regular_config.instrument_coverage
+        && !regular_config.no_prepopulate_passes
+        && !regular_config.pgo_gen.enabled()
+        && regular_config.sanitizer.is_empty()
+        && regular_config.autodiff.is_empty()
+        && regular_config.offload.is_empty();
+    let split = sess.opts.cg.split_codegen.filter(|_| can_split);
+
     let cgcx = CodegenContext {
         crate_types: tcx.crate_types().to_vec(),
         lto: sess.lto(),
@@ -1287,6 +1329,7 @@ fn start_executing_work<B: WriteBackendMethods>(
         split_debuginfo: tcx.sess.split_debuginfo(),
         split_dwarf_kind: tcx.sess.opts.unstable_opts.split_dwarf_kind,
         parallel,
+        split,
         pointer_size: tcx.data_layout.pointer_size(),
     };
 
@@ -1515,6 +1558,7 @@ fn start_executing_work<B: WriteBackendMethods>(
                             incr_comp_session.as_ref(),
                             shared_emitter.clone(),
                             coordinator_send.clone(),
+                            Arc::clone(&tm_factory),
                             &mut llvm_start_time,
                             item,
                             stack_size,
@@ -1542,6 +1586,7 @@ fn start_executing_work<B: WriteBackendMethods>(
                                 incr_comp_session.as_ref(),
                                 shared_emitter.clone(),
                                 coordinator_send.clone(),
+                                Arc::clone(&tm_factory),
                                 &mut llvm_start_time,
                                 item,
                                 stack_size,
@@ -1587,6 +1632,7 @@ fn start_executing_work<B: WriteBackendMethods>(
                         incr_comp_session.as_ref(),
                         shared_emitter.clone(),
                         coordinator_send.clone(),
+                        Arc::clone(&tm_factory),
                         &mut llvm_start_time,
                         item,
                         stack_size,
@@ -1683,6 +1729,9 @@ fn start_executing_work<B: WriteBackendMethods>(
                     match result {
                         Ok(WorkItemResult::Finished(compiled_module)) => {
                             compiled_modules.push(compiled_module);
+                        }
+                        Ok(WorkItemResult::FinishedParts(parts)) => {
+                            compiled_modules.extend(parts);
                         }
                         Ok(WorkItemResult::NeedsFatLto(fat_lto_input)) => {
                             assert!(needs_thin_lto.is_empty());
@@ -1854,6 +1903,7 @@ fn spawn_work<'a, B: WriteBackendMethods>(
     incr_comp_session: Option<&BorrowedIncrCompSession>,
     shared_emitter: SharedEmitter,
     coordinator_send: Sender<Message<B>>,
+    tm_factory: TargetMachineFactoryFn<B>,
     llvm_start_time: &mut Option<VerboseTimingGuard<'a>>,
     work: WorkItem<B>,
     stack_size: usize,
@@ -1880,6 +1930,7 @@ fn spawn_work<'a, B: WriteBackendMethods>(
                 &prof,
                 new_incr_comp_session_dir.as_deref(),
                 shared_emitter,
+                tm_factory,
                 m,
             ),
             WorkItem::CopyPostLtoArtifacts(m) => {
@@ -2157,7 +2208,7 @@ impl<B: WriteBackendMethods> OngoingCodegen<B> {
                 let work_products = WorkProductMap::default();
 
                 let compiled_modules = CompiledModules {
-                    modules: vec![do_fat_lto(
+                    modules: do_fat_lto(
                         sess,
                         &cgcx,
                         shared_emitter,
@@ -2165,7 +2216,7 @@ impl<B: WriteBackendMethods> OngoingCodegen<B> {
                         &crate_info.exported_symbols_for_lto,
                         &crate_info.each_linked_rlib_file_for_lto,
                         needs_fat_lto,
-                    )],
+                    ),
                     allocator_module: None,
                 };
 
@@ -2304,8 +2355,11 @@ fn msvc_imps_needed(tcx: TyCtxt<'_>) -> bool {
     // We need to generate _imp__ symbol if we are generating an rlib or we include one
     // indirectly from ThinLTO. In theory these are not needed as ThinLTO could resolve
     // these, but it currently does not do so.
-    let can_have_static_objects =
-        tcx.sess.lto() == Lto::Thin || tcx.crate_types().contains(&CrateType::Rlib);
+    // With `-C split-codegen` fat LTO may leave packages out, which then refer to the
+    // merged crates in the same way.
+    let can_have_static_objects = tcx.sess.lto() == Lto::Thin
+        || tcx.sess.lto() == Lto::Fat && tcx.sess.opts.cg.split_codegen.is_some()
+        || tcx.crate_types().contains(&CrateType::Rlib);
 
     tcx.sess.target.is_like_windows &&
     can_have_static_objects   &&

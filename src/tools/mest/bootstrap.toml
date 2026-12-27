@@ -2,7 +2,7 @@
 change-id = "ignore"
 
 [build]
-description = "Mest 0.2.0"
+description = "Mest 0.3.0"
 docs = false
 extended = false
 

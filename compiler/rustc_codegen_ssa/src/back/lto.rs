@@ -3,6 +3,8 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
+use object::read::archive::ArchiveFile;
+use object::{Architecture, BinaryFormat, Object, ObjectSymbol};
 use rustc_data_structures::memmap::Mmap;
 use rustc_errors::DiagCtxtHandle;
 use rustc_hir::def_id::{CrateNum, LOCAL_CRATE};
@@ -12,6 +14,7 @@ use rustc_session::config::Lto;
 use rustc_structures::CrateType;
 use tracing::info;
 
+use crate::back::rmeta_link;
 use crate::back::symbol_export::{self, allocator_shim_symbols, symbol_name_for_instance_in_crate};
 use crate::back::write::CodegenContext;
 use crate::base::allocator_kind_for_codegen;
@@ -84,6 +87,50 @@ fn crate_type_allows_lto(crate_type: CrateType) -> bool {
         | CrateType::Sdylib => true,
         CrateType::Rlib => false,
     }
+}
+
+/// If the Rust objects of an rlib have no bitcode, returns the symbols that they need from other
+/// crates. Returns `None` for an rlib that can take part in LTO or that cannot be read; reading the
+/// bitcode later reports the error.
+pub(crate) fn symbols_used_without_bitcode(tcx: TyCtxt<'_>, path: &Path) -> Option<Vec<String>> {
+    let _timer = tcx.prof.generic_activity("lto_find_objects_without_bitcode");
+    let data = unsafe { Mmap::map(fs::File::open(path).ok()?).ok()? };
+    let archive = ArchiveFile::parse(&*data).ok()?;
+    let link = rmeta_link::read(&archive, &data, path, tcx.sess.target.is_like_aix)?;
+    let mut symbols = Vec::new();
+    let mut found = false;
+    for member in archive.members() {
+        let member = member.ok()?;
+        let name = str::from_utf8(member.name()).ok()?.trim();
+        if !link.rust_object_files.iter().any(|f| f == name) {
+            continue;
+        }
+        // Raw LLVM bitcode is not an object file and ends the search here.
+        let object = object::File::parse(member.data(&*data).ok()?).ok()?;
+        if [".llvmbc", "__bitcode", ".ipa"].iter().any(|s| object.section_by_name(s).is_some()) {
+            return None;
+        }
+        found = true;
+        // These formats put an underscore before the names that LLVM knows.
+        let prefixed = object.format() == BinaryFormat::MachO
+            || (object.format() == BinaryFormat::Coff
+                && object.architecture() == Architecture::I386);
+        for symbol in object.symbols().filter(|s| s.is_undefined()) {
+            let name = symbol.name().ok()?;
+            // The MSVC way to refer to data that could come from a DLL.
+            let name = name.strip_prefix("__imp_").unwrap_or(name);
+            let name = if prefixed { name.strip_prefix('_').unwrap_or(name) } else { name };
+            if !name.is_empty() {
+                symbols.push(name.to_string());
+            }
+        }
+    }
+    if !found {
+        return None;
+    }
+    symbols.sort_unstable();
+    symbols.dedup();
+    Some(symbols)
 }
 
 pub(crate) fn exported_symbols_for_lto(

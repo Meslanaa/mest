@@ -1,6 +1,6 @@
 # Mest guide (for AI agents and developers)
 
-Mest 0.2.0 is a fork of Rust 1.101.0. The language, the standard library API and
+Mest 0.3.0 is a fork of Rust 1.101.0. The language, the standard library API and
 crates.io packages are the same as in Rust 1.101.0. Every `.rs` file is ordinary
 Rust. The only addition to the language is the short form of the main file below.
 
@@ -47,18 +47,23 @@ Use `mest` where you would use `cargo`. Any other Cargo command works too.
 ## What differs from Rust
 
 - `mest build` and `mest run` make release builds by default.
-- Release builds use `lto = true` and `codegen-units = 1` with `opt-level = 3`.
-  Programs are smaller and just as fast, but building takes longer.
+- Release builds use `lto = "std"` and `codegen-units = 1` with `opt-level = 3`.
+  `"std"` is a value that only Mest knows: the program is optimized together with the
+  standard library, packages are built side by side, and big ones use several cores.
+  Programs are smaller and just as fast. Building takes somewhat longer than with Rust.
 - Release builds use a smaller standard library without the backtrace printer.
   Panic messages, line numbers and `catch_unwind` work as usual; `RUST_BACKTRACE`
   shows nothing. Debug builds (`--profile dev`) keep full backtraces.
 - `MEST_STD=full` as an environment variable selects the regular library.
 
-For a very large project, shorten the build in its `Cargo.toml`:
+To build with Rust's own release settings, put this in `Cargo.toml`. The program gets bigger:
 
     [profile.release]
-    lto = "thin"
+    lto = false
     codegen-units = 16
+
+`lto = true` merges all packages as well, as in Rust. It took three times as long for
+ripgrep and saved less than 1%.
 
 ## Memory warnings
 

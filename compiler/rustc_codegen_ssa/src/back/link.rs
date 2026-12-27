@@ -1888,7 +1888,13 @@ fn link_sanitizer_runtime(
 /// It's unusual for a crate to not participate in LTO. Typically only
 /// compiler-specific and unstable crates have a reason to not participate in
 /// LTO.
+///
+/// Mest also uses this for `lto = "std"`: Cargo builds the packages without
+/// bitcode, and only the program and the standard library are merged.
 pub fn ignored_for_lto(sess: &Session, info: &CrateInfo, cnum: CrateNum) -> bool {
+    if info.without_bitcode.contains(&cnum) {
+        return true;
+    }
     // If our target enables builtin function lowering in LLVM then the
     // crates providing these functions don't participate in LTO (e.g.
     // no_builtins or compiler builtins crates).

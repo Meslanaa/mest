@@ -3,15 +3,19 @@
 #include "llvm-c/Core.h"
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/DenseSet.h"
+#include "llvm/ADT/SetVector.h"
 #include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringSet.h"
 #include "llvm/Analysis/Lint.h"
 #include "llvm/Analysis/RuntimeLibcallInfo.h"
 #include "llvm/Analysis/TargetLibraryInfo.h"
+#include "llvm/Bitcode/BitcodeReader.h"
 #include "llvm/Bitcode/BitcodeWriter.h"
 #include "llvm/Bitcode/BitcodeWriterPass.h"
 #include "llvm/CodeGen/CommandFlags.h"
 #include "llvm/IR/AssemblyAnnotationWriter.h"
 #include "llvm/IR/AutoUpgrade.h"
+#include "llvm/IR/InstIterator.h"
 #include "llvm/IR/LegacyPassManager.h"
 #include "llvm/IR/PassManager.h"
 #include "llvm/IR/Verifier.h"
@@ -35,6 +39,7 @@
 #include "llvm/Target/TargetMachine.h"
 #include "llvm/TargetParser/Host.h"
 #include "llvm/Transforms/IPO/FunctionImport.h"
+#include "llvm/Transforms/IPO/GlobalDCE.h"
 #include "llvm/Transforms/IPO/Internalize.h"
 #include "llvm/Transforms/IPO/LowerTypeTests.h"
 #include "llvm/Transforms/IPO/ThinLTOBitcodeWriter.h"
@@ -1222,17 +1227,342 @@ extern "C" void LLVMRustPrintPasses() {
 
 extern "C" void LLVMRustRunRestrictionPass(LLVMModuleRef M, char **Symbols,
                                            size_t Len) {
-  auto PreserveFunctions = [=](const GlobalValue &GV) {
+  StringSet<> Preserved;
+  for (size_t I = 0; I < Len; I++)
+    Preserved.insert(Symbols[I]);
+  auto PreserveFunctions = [&](const GlobalValue &GV) {
     // Preserve symbols exported from Rust modules.
-    for (size_t I = 0; I < Len; I++) {
-      if (GV.getName() == Symbols[I]) {
-        return true;
-      }
-    }
-    return false;
+    return Preserved.contains(GV.getName());
   };
 
   internalizeModule(*unwrap(M), PreserveFunctions);
+}
+
+// Mest: a big module is optimized in parts that run side by side.
+//
+// Every part starts from the same bitcode and keeps the code that belongs to
+// it. Small functions of other parts stay visible as `available_externally`, so
+// they can be inlined but are not written twice. This keeps programs as small
+// as with a single module, which more codegen units would not.
+
+static uint64_t mestFunctionSize(const Function &F) {
+  return F.isDeclaration() ? 0 : F.getInstructionCount();
+}
+
+// Assigns each definition to a part. Functions follow their callers, because
+// those are the ones that want to inline them.
+static DenseMap<const GlobalValue *, unsigned> mestAssignParts(Module &M,
+                                                             unsigned N) {
+  DenseMap<const GlobalValue *, unsigned> Part;
+  DenseMap<const Comdat *, unsigned> ComdatPart;
+  auto Assign = [&](const GlobalValue *GV, unsigned P) {
+    if (const Comdat *C = GV->getComdat())
+      P = ComdatPart.try_emplace(C, P).first->second;
+    Part[GV] = P;
+  };
+
+  // Lists such as `llvm.used` and everything they name stay together.
+  for (GlobalVariable &GV : M.globals()) {
+    if (!GV.hasAppendingLinkage())
+      continue;
+    Part[&GV] = 0;
+    SmallVector<const Value *, 16> Work(GV.op_begin(), GV.op_end());
+    while (!Work.empty()) {
+      const Value *V = Work.pop_back_val();
+      if (auto *Named = dyn_cast<GlobalValue>(V))
+        Assign(Named, 0);
+      else if (auto *U = dyn_cast<Constant>(V))
+        Work.append(U->op_begin(), U->op_end());
+    }
+  }
+
+  uint64_t Total = 0;
+  for (Function &F : M)
+    Total += mestFunctionSize(F);
+  uint64_t Done = 0;
+  DenseSet<const Function *> Seen;
+  SmallVector<Function *, 64> Stack;
+  for (Function &Root : M) {
+    Stack.push_back(&Root);
+    while (!Stack.empty()) {
+      Function *F = Stack.pop_back_val();
+      if (F->isDeclaration() || !Seen.insert(F).second)
+        continue;
+      if (!Part.contains(F))
+        Assign(F, std::min<uint64_t>(N - 1, Done * N / std::max<uint64_t>(Total, 1)));
+      Done += mestFunctionSize(*F);
+      for (Instruction &I : instructions(*F))
+        if (auto *CB = dyn_cast<CallBase>(&I))
+          if (Function *Callee = CB->getCalledFunction())
+            if (!Callee->isDeclaration() && !Seen.contains(Callee))
+              Stack.push_back(Callee);
+    }
+  }
+
+  // Data goes to a function that uses it.
+  for (GlobalVariable &GV : M.globals()) {
+    if (GV.isDeclaration() || Part.contains(&GV))
+      continue;
+    unsigned P = 0;
+    SmallVector<const User *, 16> Work(GV.user_begin(), GV.user_end());
+    SmallPtrSet<const User *, 16> Visited;
+    while (!Work.empty() && Visited.size() < 64) {
+      const User *U = Work.pop_back_val();
+      if (!Visited.insert(U).second)
+        continue;
+      if (auto *I = dyn_cast<Instruction>(U)) {
+        P = Part.lookup(I->getFunction());
+        break;
+      }
+      Work.append(U->user_begin(), U->user_end());
+    }
+    Assign(&GV, P);
+  }
+  return Part;
+}
+
+// Whether other parts may take a copy of this function to inline it.
+static bool mestMayBorrow(const Function &F, uint64_t InlineSize) {
+  if (F.isDeclaration() || F.isInterposable() ||
+      F.hasFnAttribute(Attribute::NoInline) ||
+      F.hasFnAttribute(Attribute::OptimizeNone))
+    return false;
+  return F.hasFnAttribute(Attribute::AlwaysInline) ||
+         mestFunctionSize(F) <= InlineSize;
+}
+
+// Symbols that were local before the split and that only their own part uses.
+// They become local again, so LLVM can still inline them into a single caller,
+// change their arguments or drop them.
+static SetVector<GlobalValue *>
+mestFindLocals(Module &M, const DenseMap<const GlobalValue *, unsigned> &Part,
+               StringRef End, uint64_t InlineSize) {
+  SetVector<GlobalValue *> Local;
+  for (GlobalObject &GV : M.global_objects())
+    if (!GV.isDeclaration() && !GV.hasComdat() && GV.getName().ends_with(End))
+      Local.insert(&GV);
+  // Other parts see what uses the symbol if they borrow it, unless it is local.
+  auto Hides = [&](const GlobalValue *User, unsigned Home) {
+    if (Part.lookup(User) != Home)
+      return false;
+    if (Local.contains(const_cast<GlobalValue *>(User)))
+      return true;
+    if (auto *F = dyn_cast<Function>(User))
+      return !mestMayBorrow(*F, InlineSize);
+    auto *Var = dyn_cast<GlobalVariable>(User);
+    return Var && !Var->isConstant();
+  };
+  auto OnlyUsedAtHome = [&](GlobalValue *GV) {
+    unsigned Home = Part.lookup(GV);
+    SmallVector<const User *, 16> Work(GV->user_begin(), GV->user_end());
+    SmallPtrSet<const User *, 16> Visited;
+    while (!Work.empty()) {
+      const User *U = Work.pop_back_val();
+      if (!Visited.insert(U).second)
+        continue;
+      if (auto *I = dyn_cast<Instruction>(U)) {
+        if (!Hides(I->getFunction(), Home))
+          return false;
+      } else if (auto *Named = dyn_cast<GlobalValue>(U)) {
+        if (!Hides(Named, Home))
+          return false;
+      } else {
+        Work.append(U->user_begin(), U->user_end());
+      }
+    }
+    return true;
+  };
+  bool Changed = true;
+  while (Changed) {
+    size_t Before = Local.size();
+    Local.remove_if([&](GlobalValue *GV) { return !OnlyUsedAtHome(GV); });
+    Changed = Local.size() != Before;
+  }
+  return Local;
+}
+
+extern "C" uint64_t LLVMRustModuleSize(LLVMModuleRef MR) {
+  uint64_t Size = 0;
+  for (Function &F : *unwrap(MR))
+    Size += mestFunctionSize(F);
+  return Size;
+}
+
+// Removes unused code and gives local symbols a name that all parts can share.
+// `Suffix` has to be unique in the program. Returns the number of parts, which
+// is 1 if the module cannot be split.
+extern "C" size_t LLVMRustPrepareParts(LLVMModuleRef MR, const char *Suffix,
+                                       uint64_t PartSize, size_t MaxParts) {
+  Module &M = *unwrap(MR);
+  {
+    PassBuilder PB;
+    LoopAnalysisManager LAM;
+    FunctionAnalysisManager FAM;
+    CGSCCAnalysisManager CGAM;
+    ModuleAnalysisManager MAM;
+    PB.registerModuleAnalyses(MAM);
+    PB.registerCGSCCAnalyses(CGAM);
+    PB.registerFunctionAnalyses(FAM);
+    PB.registerLoopAnalyses(LAM);
+    PB.crossRegisterProxies(LAM, FAM, CGAM, MAM);
+    ModulePassManager MPM;
+    MPM.addPass(GlobalDCEPass());
+    MPM.run(M, MAM);
+  }
+  size_t Parts = std::min<uint64_t>(MaxParts, LLVMRustModuleSize(MR) / PartSize);
+  if (Parts < 2 || !M.alias_empty() || !M.ifunc_empty())
+    return 1;
+  // The address of a block is only valid inside its own function's module.
+  for (Function &F : M)
+    for (BasicBlock &BB : F)
+      if (BB.hasAddressTaken())
+        return 1;
+
+  // Demanglers drop a suffix that starts with `.llvm.`, as ThinLTO adds it too.
+  std::string End = std::string(".llvm.") + Suffix;
+  for (GlobalValue &GV : M.global_values()) {
+    if (GV.isDeclaration() || !(GV.hasLocalLinkage() || !GV.hasName()))
+      continue;
+    GV.setName((GV.hasName() ? GV.getName() : StringRef("unnamed")) + End);
+    GV.setLinkage(GlobalValue::ExternalLinkage);
+    GV.setVisibility(GlobalValue::HiddenVisibility);
+    GV.setDSOLocal(true);
+  }
+  return Parts;
+}
+
+// The plan has one byte for each function and variable of a prepared module, in
+// the order of the module, which bitcode keeps.
+constexpr uint8_t MestPartMask = 0x3f;
+constexpr uint8_t MestLocal = 0x40;
+constexpr uint8_t MestMayBorrow = 0x80;
+
+extern "C" size_t LLVMRustPlanSize(LLVMModuleRef MR) {
+  Module &M = *unwrap(MR);
+  return M.size() + M.global_size();
+}
+
+extern "C" void LLVMRustPlanParts(LLVMModuleRef MR, size_t Parts,
+                                  const char *Suffix, uint64_t InlineSize,
+                                  uint8_t *Plan) {
+  Module &M = *unwrap(MR);
+  assert(Parts <= MestPartMask + 1);
+  auto Part = mestAssignParts(M, Parts);
+  auto Local =
+      mestFindLocals(M, Part, std::string(".llvm.") + Suffix, InlineSize);
+  auto Note = [&](GlobalValue &GV, bool MayBorrow) {
+    *Plan++ = Part.lookup(&GV) | (Local.contains(&GV) ? MestLocal : 0) |
+              (MayBorrow ? MestMayBorrow : 0);
+  };
+  for (Function &F : M)
+    Note(F, mestMayBorrow(F, InlineSize));
+  for (GlobalVariable &GV : M.globals())
+    Note(GV, false);
+}
+
+// Loads one part of a prepared module. Functions of other parts are not read.
+extern "C" LLVMModuleRef LLVMRustParsePart(LLVMContextRef Context,
+                                           const char *Data, size_t Len,
+                                           const char *Identifier,
+                                           const uint8_t *Plan, size_t Index) {
+  unwrap(Context)->enableDebugTypeODRUniquing();
+  Expected<std::unique_ptr<Module>> Lazy = getLazyBitcodeModule(
+      MemoryBufferRef(StringRef(Data, Len), Identifier), *unwrap(Context));
+  auto Fail = [](Error E) -> LLVMModuleRef {
+    LLVMRustSetLastError(toString(std::move(E)).c_str());
+    return nullptr;
+  };
+  if (!Lazy)
+    return Fail(Lazy.takeError());
+  Module &M = **Lazy;
+
+  DenseSet<const GlobalValue *> Mine;
+  DenseSet<const Function *> MayBorrow, Borrowed;
+  SmallVector<Function *, 64> Work;
+  auto Take = [&](GlobalValue &GV) {
+    uint8_t Note = *Plan++;
+    if (GV.isDeclaration())
+      return false;
+    if ((Note & MestPartMask) == Index) {
+      Mine.insert(&GV);
+      if (Note & MestLocal) {
+        GV.setVisibility(GlobalValue::DefaultVisibility);
+        GV.setLinkage(GlobalValue::InternalLinkage);
+      }
+      return true;
+    }
+    if (Note & MestMayBorrow)
+      MayBorrow.insert(cast<Function>(&GV));
+    return false;
+  };
+  for (Function &F : M)
+    if (Take(F))
+      Work.push_back(&F);
+  for (GlobalVariable &GV : M.globals())
+    Take(GV);
+
+  // Small functions that this part calls, directly or through each other.
+  while (!Work.empty()) {
+    Function *F = Work.pop_back_val();
+    if (Error E = F->materialize())
+      return Fail(std::move(E));
+    for (Instruction &I : instructions(*F)) {
+      auto *CB = dyn_cast<CallBase>(&I);
+      Function *Callee = CB ? CB->getCalledFunction() : nullptr;
+      if (Callee && MayBorrow.contains(Callee) && Borrowed.insert(Callee).second)
+        Work.push_back(Callee);
+    }
+  }
+
+  for (Function &F : M) {
+    if (F.isDeclaration() || Mine.contains(&F))
+      continue;
+    if (Borrowed.contains(&F))
+      F.setLinkage(GlobalValue::AvailableExternallyLinkage);
+    else
+      F.deleteBody();
+    F.setComdat(nullptr);
+  }
+  if (Error E = M.materializeAll())
+    return Fail(std::move(E));
+
+  for (GlobalVariable &GV : make_early_inc_range(M.globals())) {
+    if (GV.isDeclaration() || Mine.contains(&GV))
+      continue;
+    if (GV.hasAppendingLinkage()) {
+      GV.eraseFromParent();
+      continue;
+    }
+    if (GV.isConstant() && !GV.isInterposable() && !GV.isThreadLocal()) {
+      GV.setLinkage(GlobalValue::AvailableExternallyLinkage);
+    } else {
+      GV.setInitializer(nullptr);
+      GV.setLinkage(GlobalValue::ExternalLinkage);
+    }
+    GV.setComdat(nullptr);
+  }
+  if (Index != 0)
+    M.removeModuleInlineAsm();
+
+  // What no longer has a user only costs time.
+  bool Changed = true;
+  while (Changed) {
+    Changed = false;
+    auto Sweep = [&](auto &List) {
+      for (auto &GV : make_early_inc_range(List)) {
+        if (!GV.isDeclaration() && !GV.hasAvailableExternallyLinkage())
+          continue;
+        GV.removeDeadConstantUsers();
+        if (GV.use_empty()) {
+          GV.eraseFromParent();
+          Changed = true;
+        }
+      }
+    };
+    Sweep(M.globals());
+    Sweep(M.getFunctionList());
+  }
+  return wrap(std::move(*Lazy).release());
 }
 
 extern "C" void
