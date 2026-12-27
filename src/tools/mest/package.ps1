@@ -59,6 +59,8 @@ $env:RUSTC = "$out\bin\rustc.exe"
 $ErrorActionPreference = 'Continue'
 & "$out\bin\cargo.exe" build --release -q --manifest-path src\tools\mest\Cargo.toml --target-dir "$BuildDir\mest-cli"
 if ($LASTEXITCODE) { throw 'the mest command failed to build' }
+& "$out\bin\cargo.exe" build --release -q --manifest-path src\tools\mest\init\Cargo.toml --config src\tools\mest\init\cargo-config.toml --target-dir "$BuildDir\mest-init"
+if ($LASTEXITCODE) { throw 'the installer failed to build' }
 $ErrorActionPreference = 'Stop'
 Remove-Item Env:RUSTC
 Copy-Item "$BuildDir\mest-cli\release\mest.exe" "$out\bin"
@@ -70,4 +72,4 @@ Copy-Item LICENSES $out -Recurse
 Copy-Item src\llvm-project\LICENSE.TXT "$out\LICENSES\LLVM.txt"
 Copy-Item src\tools\mest\GUIDE.md $out
 Copy-Item src\tools\mest\examples $out -Recurse
-Write-Host "Done: $out"
+Write-Host "Done: $out, installer: $BuildDir\mest-init\release\mest-init.exe"

@@ -1,0 +1,9 @@
+[package]
+name = "mest-init"
+version = "0.2.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Installer of the Mest toolchain for Windows"
+
+# Built on its own, outside the compiler workspace.
+[workspace]

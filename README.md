@@ -11,11 +11,15 @@ There is a [website](https://meslanaa.github.io/mest/), a [guide](src/tools/mest
 
 ## Install
 
-You need 64-bit Windows and the [C++ build tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), which Rust needs too. In PowerShell:
+On 64-bit Windows, download [mest-init.exe](https://github.com/Meslanaa/mest/releases/latest/download/mest-init.exe), open it and press Enter. It installs Mest into your user folder and adds it to your path. If the C++ build tools are missing, which Rust needs too, it offers to open Microsoft's installer for them. Run it again to update.
+
+The file is not signed yet, so Windows may show a warning. To go on, choose "More info", then "Run anyway". Or use PowerShell instead:
 
 ```powershell
 irm https://meslanaa.github.io/mest/install.ps1 | iex
 ```
+
+Then open a new terminal:
 
 ```sh
 mest new hello
