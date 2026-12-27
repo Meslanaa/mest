@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mest programlama dili: daha küçük Rust</title>
+<meta name="description" content="Mest, Rust tabanlı açık kaynak bir programlama dili. Aynı kod ve paketlerle daha küçük programlar üretir, boşa giden belleği derlerken gösterir. Windows için ücretsiz indir.">
+<link rel="canonical" href="https://meslanaa.github.io/mest/tr/">
+<link rel="alternate" hreflang="en" href="https://meslanaa.github.io/mest/">
+<link rel="alternate" hreflang="tr" href="https://meslanaa.github.io/mest/tr/">
+<link rel="alternate" hreflang="x-default" href="https://meslanaa.github.io/mest/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://meslanaa.github.io/mest/tr/">
+<meta property="og:title" content="Mest programlama dili: daha küçük Rust">
+<meta property="og:description" content="Mest, Rust tabanlı açık kaynak bir programlama dili. Aynı kod ve paketlerle daha küçük programlar üretir, boşa giden belleği derlerken gösterir. Windows için ücretsiz indir.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Mest", "alternateName": ["Mest programming language", "Mest programlama dili"], "url": "https://meslanaa.github.io/mest/"}, {"@type": "SoftwareApplication", "name": "Mest", "description": "Mest, Rust tabanlı açık kaynak bir programlama dili. Aynı kod ve paketlerle daha küçük programlar üretir, boşa giden belleği derlerken gösterir. Windows için ücretsiz indir.", "url": "https://meslanaa.github.io/mest/tr/", "inLanguage": "tr", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": "0.2.0", "downloadUrl": "https://github.com/Meslanaa/mest/releases/latest", "sameAs": "https://github.com/Meslanaa/mest", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}</script>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14203a;--cobalt:#1b3f94;--turq:#138a8c;--glaze:#fff;--ice:#e9f0f7;--line:#c9d6e6;--coral:#c8401f;--soft:#4a5a78}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--glaze);color:var(--ink);font:400 1.0625rem/1.6 "Schibsted Grotesk",system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+a{color:var(--cobalt);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--turq);outline-offset:3px}
+header{display:flex;gap:28px;align-items:baseline;padding-top:22px;padding-bottom:22px;flex-wrap:wrap}
+header strong{font-weight:900;font-size:1.3rem;margin-right:auto}
+header a{text-decoration:none;font-weight:500}
+header a:hover{text-decoration:underline}
+h1{font-weight:900;font-size:clamp(2.5rem,6.4vw,4.75rem);line-height:1.02;letter-spacing:-.03em;margin:44px 0 20px;max-width:17.5ch;color:var(--cobalt)}
+h2{font-weight:900;font-size:clamp(1.7rem,3.4vw,2.4rem);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;color:var(--cobalt);max-width:24ch}
+h3{font-size:1.1rem;margin:0 0 6px}
+p{max-width:66ch;margin:0 0 16px}
+.lead{font-size:1.22rem;max-width:54ch}
+section{padding:72px 0 0}
+.wall{background:var(--cobalt);color:#fff;margin-top:44px;padding:36px 0 40px}
+.walls{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.walls h3{font-size:1.5rem;font-weight:700;margin:0}
+.walls p{margin:0 0 16px;color:#d6e2f7}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,20px);gap:3px}
+.tiles i{width:20px;height:20px;background:#fff url("../tile-rust.svg")}
+.mest .tiles i{background-image:url("../tile-mest.svg")}
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
+.pick button{font:500 1rem/1 inherit;font-family:inherit;color:#fff;background:none;border:2px solid #8fa8dc;padding:10px 16px;cursor:pointer}
+.pick button[aria-pressed=true]{background:#fff;color:var(--cobalt);border-color:#fff}
+.pick button:focus-visible{outline-color:#fff}
+.foot{margin:26px 0 0;color:#d6e2f7}
+pre{font:400 .92rem/1.6 "Spline Sans Mono",ui-monospace,Consolas,monospace;margin:0;padding:20px 22px;overflow-x:auto;background:var(--ice);tab-size:4}
+code{font-family:"Spline Sans Mono",ui-monospace,Consolas,monospace;font-size:.92em}
+.two pre{font-size:.8rem;padding:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin-top:26px}
+.two>div{min-width:0}
+.two .short{border-left:8px solid var(--turq)}
+.term{background:var(--ink);color:#eaf1fb;margin-top:26px}
+.term b{color:#ffb39f;font-weight:500}.term em{color:#7fd6d3;font-style:normal}
+.scroll{overflow-x:auto;margin-top:26px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{border-bottom:3px solid var(--cobalt)}
+tbody th{font-weight:500;width:44%}
+td.win{font-weight:700;color:var(--turq)}
+td.lose{font-weight:700;color:var(--coral)}
+small{color:var(--soft);font-size:.92rem;font-weight:400;display:block}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 56px;margin-top:26px}
+.facts p{margin:0}
+ul{padding-left:1.3em;max-width:70ch}li{margin-bottom:10px}
+footer{margin-top:88px;padding:32px 0 48px;border-top:3px solid var(--cobalt);color:var(--soft)}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+@media(max-width:760px){.walls,.two,.facts{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(auto-fill,14px);gap:2px}.tiles i{width:14px;height:14px;background-size:cover}section{padding-top:56px}h1{margin-top:20px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><strong>Mest</strong><a href="#install">Kurulum</a><a href="#compare">Mest ve Rust</a><a href="#fork">Fork yapmak</a><a href="https://github.com/Meslanaa/mest">GitHub'da kaynak kodu</a><a href="../" lang="en" hreflang="en">English</a></header>
+<h1>Rust, ama kullanmadığın yük olmadan</h1>
+<p class="lead">Mest, Rust derleyicisinden türetilmiş açık kaynak bir programlama dili. Rust ile aynı kodu ve paketleri kullanır, aynı hızda çalışan daha küçük programlar üretir.</p>
+</div>
+
+<div class="wall"><div class="wrap">
+<div class="pick" role="group" aria-label="Karşılaştırılacak program"><button type="button" aria-pressed="true">Kelime sayacı</button><button type="button" aria-pressed="false">ripgrep</button></div>
+<div class="walls">
+<div><h3 id="rs">155 KB</h3><p>Rust 1.101 ile derlendi</p><div class="tiles" id="rt" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="mest"><h3 id="ms">84 KB</h3><p>Mest 0.2 ile derlendi, kaynak kod aynı</p><div class="tiles" id="mt" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+<p class="foot" id="scale">Kelime sayan küçük bir program. Bir karo 1 KB. %46 daha küçük.</p>
+</div></div>
+
+<main class="wrap">
+<section id="install">
+<h2>Windows'a kur</h2>
+<p>Mest 64 bit Windows 10 ve 11'de çalışır. <a href="https://github.com/Meslanaa/mest/releases/latest/download/mest-init.exe">mest-init.exe dosyasını indir</a>, aç ve Enter'a bas. Mest'i kullanıcı klasörüne kurar ve <code>mest</code> komutunu PATH'e ekler. Rust'ın da istediği C++ derleme araçları eksikse Microsoft'un kurulumunu açmayı önerir.</p>
+<p>Dosya henüz imzalı değil, bu yüzden Windows uyarı gösterebilir. Devam etmek için "Ek bilgi"ye, sonra "Yine de çalıştır"a bas. Ya da PowerShell'e şunu yapıştır:</p>
+<pre><code>irm https://meslanaa.github.io/mest/install.ps1 | iex</code></pre>
+<p style="margin-top:16px">Yeni bir terminal açıp ilk programını yap:</p>
+<pre><code>mest new hello
+cd hello
+mest run</code></pre>
+</section>
+
+<section>
+<h2>Doğrudan programı yaz</h2>
+<p>Ana dosyanın adı <code>main.mest</code> ise <code>fn main</code> satırını ve bilinen <code>use</code> satırlarını yazmana gerek yok, <code>?</code> işaretini de her yerde kullanabilirsin. Gerisi Rust; <code>.rs</code> dosyaları eskisi gibi çalışır. Bu iki program aynı işi yapıyor: bir dosyadaki kelimeleri satır satır okuyup sayıyor.</p>
+<div class="two">
+<div><h3>main.rs</h3><pre><code>use std::collections::HashMap;
+use std::env;
+use std::error::Error;
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    let mut counts = HashMap::new();
+
+    for file in env::args().skip(1) {
+        for line in BufReader::new(File::open(file)?).lines() {
+            for word in line?.split_whitespace() {
+                *counts.entry(word.to_string()).or_insert(0) += 1;
+            }
+        }
+    }
+
+    let mut words: Vec&lt;_&gt; = counts.into_iter().collect();
+    words.sort_by(|a, b| b.1.cmp(&amp;a.1).then(a.0.cmp(&amp;b.0)));
+
+    for (word, count) in words.iter().take(10) {
+        println!(&quot;{count:&gt;6} {word}&quot;);
+    }
+    Ok(())
+}</code></pre></div>
+<div><h3>main.mest</h3><pre class="short"><code>let mut counts = HashMap::new();
+
+for file in args() {
+    for line in read_lines(file)? {
+        for word in line?.split_whitespace() {
+            *counts.entry(word.to_string()).or_insert(0) += 1;
+        }
+    }
+}
+
+let mut words: Vec&lt;_&gt; = counts.into_iter().collect();
+words.sort_by(|a, b| b.1.cmp(&amp;a.1).then(a.0.cmp(&amp;b.0)));
+
+for (word, count) in words.iter().take(10) {
+    println!(&quot;{count:&gt;6} {word}&quot;);
+}</code></pre></div>
+</div>
+<p style="margin-top:20px">Proje açmadan tek dosya da çalıştırabilirsin: <code>mest run words.mest notes.txt</code>.</p>
+</section>
+
+<section>
+<h2>Boşa giden belleği derlerken gör</h2>
+<p>Derleyici, yalnızca sayılmak için oluşturulan listeleri ve programı çökertecek kadar büyük dizileri haber verir. <code>mest report</code> ise kullanılmayan kodu ve paketleri, satır satır okunabilecek dosyaları ve derleme klasörünün boyutunu listeler.</p>
+<pre class="term"><code><b>warning: this builds a whole `Vec` only to get one number from it</b>
+ --&gt; main.mest:2:12
+  |
+2 | let long = words.filter(|w| w.len() &gt; 3).collect::&lt;Vec&lt;_&gt;&gt;().len();
+  |            -------------------------------------------------^^^^^^
+  |            |
+  |            every item is stored in memory here
+  |
+<em>  = help: use `count()` on the iterator itself, without `collect`</em></code></pre>
+</section>
+
+<section id="compare">
+<h2>Mest ve Rust yan yana</h2>
+<p>Aynı kaynak kodu resmi Rust 1.101.0 ve Mest 0.2.0 ile, ikisinin de varsayılan yayın ayarlarıyla derledik. Bilgisayarda Windows 11, 12 iş parçacığı ve 32 GB bellek vardı. Programlar her testte aynı sonucu verdi.</p>
+<div class="scroll"><table><thead><tr><th>Test</th><th>Rust</th><th>Mest</th></tr></thead><tbody><tr><th scope="row">Küçük bir programın boyutu<small>kelime sayacı</small></th><td>155 KB</td><td class="win">84 KB</td></tr>
+<tr><th scope="row">Gerçek bir projenin boyutu<small>ripgrep 14.1</small></th><td>4,73 MB</td><td class="win">3,90 MB</td></tr>
+<tr><th scope="row">Kelime sayma<small>18 MB metin</small></th><td class="win">135 ms</td><td>140 ms</td></tr>
+<tr><th scope="row">Metin biçimleme ve okuma<small>5 milyon satır</small></th><td>1,54 sn</td><td class="win">1,45 sn</td></tr>
+<tr><th scope="row">Sıralama<small>20 milyon sayı, 2 milyon metin</small></th><td>1,88 sn</td><td>1,85 sn</td></tr>
+<tr><th scope="row">Büyük veri<small>2 GB liste ve 10 milyon eklemeli tablo</small></th><td>2,49 sn</td><td class="win">2,29 sn</td></tr>
+<tr><th scope="row">İş parçacıkları<small>aynı anda 1000 tane, 2 milyon mesaj</small></th><td>249 ms</td><td>250 ms</td></tr>
+<tr><th scope="row">Oyun döngüsünün en yavaş karesi<small>saniyede 60 kare, 600 MB dünya</small></th><td>5,07 ms</td><td>5,27 ms</td></tr>
+<tr><th scope="row">Kaynak kodda arama<small>ripgrep, Rust'ın derleyicisi ve kütüphanesi</small></th><td>424 ms</td><td>420 ms</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>büyük veri testi</small></th><td>2153 MB</td><td>2153 MB</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>oyun döngüsü</small></th><td>669 MB</td><td>669 MB</td></tr>
+<tr><th scope="row">Küçük bir programı derleme<small>kelime sayacı</small></th><td class="win">1,07 sn</td><td>2,42 sn</td></tr>
+<tr><th scope="row">Gerçek bir projeyi derleme<small>ripgrep, bütün paketleriyle</small></th><td class="win">18 sn</td><td>81 sn</td></tr></tbody></table></div>
+<p style="margin-top:20px">Yeşil, %4'ten fazla iyi olan sonucu gösterir. Mest ile derlemek iki ila beş kat uzun sürüyor. Çok büyük projeler için <a href="https://github.com/Meslanaa/mest/blob/mest/src/tools/mest/GUIDE.md">rehberde</a> daha hızlı bir ayar var, ama o ayarda küçük boyut kayboluyor.</p>
+<p>Boyut farkının bir kısmı Rust'ta da açılabilen ayarlardan geliyor; ripgrep'te farkın çoğu bu. Gerisi, hata izi yazdıran bölümü çıkarılmış standart kütüphaneden. Bellek kullanımı bu testlerde aynı çıktı, çünkü belleği programların kendi verisi dolduruyor. <a href="https://github.com/Meslanaa/mest/blob/mest/src/tools/mest/bench/run.py">Testleri kendin de çalıştırabilirsin</a>.</p>
+<div class="facts">
+<div><h3>Rust ile aynı olanlar</h3><p>Dil, standart kütüphane, borrow checker ve crates.io'daki bütün paketler.</p></div>
+<div><h3>Yayın derlemesinde farklı olan</h3><p>Program çökerse mesajı ve satırı gösterir, hata izini göstermez. Hata ayıklama derlemesinde iz durur, <code>MEST_STD=full</code> da onu geri getirir.</p></div>
+<div><h3>Henüz olmayanlar</h3><p>Linux, macOS ve ARM desteği. <code>.mest</code> dosyaları için editör desteği. İndirilen pakette rustfmt ve Clippy yok.</p></div>
+<div><h3>Nasıl test edildi</h3><p>Rust'ın core, alloc ve std testlerinin 6.509'u da küçük kütüphaneyle geçiyor. 22.095 derleyici testinden 22.094'ü geçiyor; kalan test aynı bilgisayarda resmi Rust'ta da kalıyor. Cargo testlerinden 5'i Mest'in varsayılan ayarları farklı olduğu için kalıyor. Oradaki diğer hatalar test bilgisayarından (Türkçe Windows mesajları, sembolik bağlantı izni) ya da Mest'te bulunmayan parçalardan geliyor. ripgrep'in kendi 406 testi geçiyor.</p></div>
+</div>
+</section>
+
+<section id="fork">
+<h2>Fork'la, değiştir, yayımla</h2>
+<p>Mest, Rust ile aynı lisansları kullanır: MIT ya da Apache 2.0, hangisini istersen. Kendi sürümünü yayımlayabilir, satabilir, kapalı kaynak bir ürünün içine koyabilirsin.</p>
+<ul>
+<li>Lisans ve telif dosyalarını kopyanla birlikte ver.</li>
+<li>Derleyiciyi değiştirdiysen sürümüne kendi adını ver. "Mest tabanlı" diyebilirsin. Tek başına "Mest" adı bu deponun derlemeleri içindir.</li>
+<li>Mest ile yaptığın programlar senindir, Mest'ten söz etmeleri gerekmez.</li>
+</ul>
+<p>Kuralların tam hali <a href="https://github.com/Meslanaa/mest/blob/mest/FORKING.md">FORKING.md</a> dosyasında (İngilizce).</p>
+</section>
+</main>
+
+<footer><div class="wrap"><p>Mest bağımsız bir projedir. Rust Project ya da Rust Foundation tarafından yapılmadı, incelenmedi ve onaylanmadı. "Rust", Rust Foundation'ın ticari markasıdır; burada yalnızca Mest'in neye dayandığını söylemek için geçiyor.</p></div></footer>
+<script>
+const P=[{"name": "Kelime sayacı", "rust": "155 KB", "mest": "84 KB", "r": 155, "m": 84, "scale": "Kelime sayan küçük bir program. Bir karo 1 KB. %46 daha küçük."}, {"name": "ripgrep", "rust": "4,73 MB", "mest": "3,90 MB", "r": 148, "m": 122, "scale": "ripgrep 14.1, birçok paketten oluşan bir arama aracı. Bir karo 32 KB. %18 daha küçük."}];
+document.querySelectorAll(".pick button").forEach((b,i,all)=>b.onclick=()=>{
+  const p=P[i];all.forEach(x=>x.setAttribute("aria-pressed",x===b));
+  rs.textContent=p.rust;ms.textContent=p.mest;scale.textContent=p.scale;
+  rt.innerHTML="<i></i>".repeat(p.r);mt.innerHTML="<i></i>".repeat(p.m)});
+</script>
+</body></html>
