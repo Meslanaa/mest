@@ -73,6 +73,11 @@ mod os {
         }
     }
 
+    /// Lets another thread run for a moment.
+    pub fn pause() {
+        crate::thread::yield_now();
+    }
+
     pub unsafe fn reserve(size: usize) -> *mut u8 {
         unsafe { VirtualAlloc(null_mut(), size, MEM_RESERVE, PAGE_NOACCESS).cast() }
     }

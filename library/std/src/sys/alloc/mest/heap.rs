@@ -9,6 +9,8 @@
 //!   usual case needs no lock and no atomic operation.
 //! - A block that another thread frees goes onto the page's `remote` list. The first one also puts
 //!   the page onto the owner's `returned` list, where the owner looks before it takes a new page.
+//! - The owner may sleep for long. If many pages wait for it, the thread that frees the last
+//!   block of a page gives the memory of the blocks back to the system itself.
 //! - When a thread ends, its heap waits as a whole for the next new thread. Heaps are never freed,
 //!   so a page's owner always stays valid.
 
@@ -18,7 +20,7 @@ use core::alloc::Layout;
 use core::cell::UnsafeCell;
 use core::mem::size_of;
 use core::ptr::{self, null_mut};
-use core::sync::atomic::{AtomicPtr, Ordering};
+use core::sync::atomic::{AtomicPtr, AtomicU32, AtomicU64, Ordering};
 
 const PAGE: usize = 16 << 10;
 const ARENA_PAGES: usize = 256;
@@ -31,7 +33,35 @@ const KEEP_MOST: usize = 4096;
 /// The largest block that is handled here.
 const SMALL: usize = 2048;
 const CLASSES: usize = 28;
+/// So many pages may wait for their owner before other threads give memory back.
+const WAITING: u32 = 64;
+/// The smallest unit of memory that can be given back.
+const MEMORY_PAGE: usize = 4 << 10;
 const FIRST: usize = size_of::<Page>().next_multiple_of(16);
+
+/// The blocks of a page that other threads freed, in one word: the place of the first one in the
+/// page, how many there are, and with how many the whole page is free. The last number is 0 as
+/// long as the owner uses the page.
+#[derive(Clone, Copy, PartialEq)]
+struct Remote {
+    first: u16,
+    count: u16,
+    all: u16,
+}
+
+impl Remote {
+    const NONE: Remote = Remote { first: 0, count: 0, all: 0 };
+    /// Values of `first`: another thread is giving the memory of the blocks back, or has done so.
+    const GIVING: u16 = 1;
+    const GIVEN: u16 = 2;
+
+    fn pack(self) -> u64 {
+        self.first as u64 | (self.count as u64) << 16 | (self.all as u64) << 32
+    }
+    fn unpack(v: u64) -> Remote {
+        Remote { first: v as u16, count: (v >> 16) as u16, all: (v >> 32) as u16 }
+    }
+}
 
 /// A free block holds the pointer to the next one.
 struct Block {
@@ -58,7 +88,7 @@ struct Page {
     owner: *mut Heap,
     arena: *mut Arena,
     // Used by other threads.
-    remote: AtomicPtr<Block>,
+    remote: AtomicU64,
     /// Next page on the owner's `returned` list.
     returned: *mut Page,
 }
@@ -70,6 +100,8 @@ pub struct Heap {
     partial: [*mut Page; CLASSES],
     /// Pages with blocks that other threads freed.
     returned: AtomicPtr<Page>,
+    /// About how many those are.
+    waiting: AtomicU32,
     /// Next heap without a thread.
     idle: *mut Heap,
 }
@@ -136,7 +168,7 @@ static FULL: Full = Full(UnsafeCell::new(Page {
     listed: false,
     owner: null_mut(),
     arena: null_mut(),
-    remote: AtomicPtr::new(null_mut()),
+    remote: AtomicU64::new(0),
     returned: null_mut(),
 }));
 
@@ -284,6 +316,7 @@ unsafe fn alloc_slow(mut heap: *mut Heap, class: usize) -> *mut u8 {
             if page != full() {
                 (*page).listed = false;
                 (*page).used -= 1;
+                retire(page);
                 *at(&raw mut (*heap).current, class) = full();
             }
             collect(heap);
@@ -345,6 +378,9 @@ unsafe fn changed(heap: *mut Heap, page: *mut Page) {
             }
             *at(&raw mut (*heap).partial, class) = page;
             (*page).listed = true;
+            // The owner uses the page again. A block of it was in use until now, so no other
+            // thread can be giving it back.
+            (*page).remote.fetch_and(u32::MAX as u64, Ordering::AcqRel);
         }
     }
 }
@@ -364,24 +400,59 @@ unsafe fn unlink(heap: *mut Heap, page: *mut Page) {
     }
 }
 
+/// Tells other threads how many blocks are in use, now that the owner leaves the page alone.
+unsafe fn retire(page: *mut Page) {
+    unsafe {
+        let mut now = (*page).remote.load(Ordering::Relaxed);
+        loop {
+            let mut remote = Remote::unpack(now);
+            // If all blocks are free already, the owner is about to find the page.
+            if remote.count as u32 == (*page).used {
+                return;
+            }
+            remote.all = (*page).used as u16;
+            match (*page).remote.compare_exchange_weak(now, remote.pack(), Ordering::AcqRel, Ordering::Relaxed) {
+                Ok(_) => return,
+                Err(other) => now = other,
+            }
+        }
+    }
+}
+
 #[inline(never)]
 unsafe fn dealloc_remote(page: *mut Page, block: *mut Block) {
     unsafe {
         // Read first: once the block is on the list, the page may be gone at any time.
         let owner = (*page).owner;
-        let mut head = (*page).remote.load(Ordering::Relaxed);
-        loop {
-            (*block).next = head;
-            match (*page).remote.compare_exchange_weak(head, block, Ordering::Release, Ordering::Relaxed) {
-                Ok(_) => break,
-                Err(now) => head = now,
+        let mut now = (*page).remote.load(Ordering::Relaxed);
+        let (before, give) = loop {
+            let before = Remote::unpack(now);
+            let mut after = before;
+            after.count += 1;
+            let give = after.count == before.all && (*owner).waiting.load(Ordering::Relaxed) >= WAITING;
+            if give {
+                after.first = Remote::GIVING;
+            } else {
+                (*block).next = if before.first == 0 { null_mut() } else { page.byte_add(before.first as usize).cast() };
+                after.first = (block.addr() - page.addr()) as u16;
             }
+            match (*page).remote.compare_exchange_weak(now, after.pack(), Ordering::AcqRel, Ordering::Relaxed) {
+                Ok(_) => break (before, give),
+                Err(other) => now = other,
+            }
+        };
+        if give {
+            // No block is in use, and the owner waits for `GIVEN`, so the page is ours for now.
+            // Its head stays, because it may be on the owner's list.
+            os::decommit(page.byte_add(MEMORY_PAGE).cast(), PAGE - MEMORY_PAGE);
+            (*page).remote.store(Remote { first: Remote::GIVEN, ..Remote::NONE }.pack(), Ordering::Release);
         }
-        if !head.is_null() {
+        if before.first != 0 {
             return;
         }
         // This was the first block, so tell the owner. The page stays until the owner has seen
         // it, because the owner takes blocks only from pages on this list.
+        (*owner).waiting.fetch_add(1, Ordering::Relaxed);
         let mut first = (*owner).returned.load(Ordering::Relaxed);
         loop {
             (*page).returned = first;
@@ -399,20 +470,37 @@ unsafe fn collect(heap: *mut Heap) {
         if (*heap).returned.load(Ordering::Relaxed).is_null() {
             return;
         }
+        (*heap).waiting.store(0, Ordering::Relaxed);
         let mut page = (*heap).returned.swap(null_mut(), Ordering::Acquire);
         while !page.is_null() {
             // Taking the blocks allows other threads to put the page onto the list again.
             let next = (*page).returned;
-            let first = (*page).remote.swap(null_mut(), Ordering::Acquire);
-            let (mut last, mut count) = (first, 1);
-            while !(*last).next.is_null() {
-                last = (*last).next;
-                count += 1;
+            let mut now = (*page).remote.load(Ordering::Acquire);
+            let remote = loop {
+                if Remote::unpack(now).first == Remote::GIVING {
+                    // This takes one system call. The other thread may have lost its core.
+                    os::pause();
+                    now = (*page).remote.load(Ordering::Acquire);
+                    continue;
+                }
+                match (*page).remote.compare_exchange_weak(now, 0, Ordering::AcqRel, Ordering::Acquire) {
+                    Ok(_) => break Remote::unpack(now),
+                    Err(other) => now = other,
+                }
+            };
+            if remote.first == Remote::GIVEN {
+                give_back(page);
+            } else {
+                let first: *mut Block = page.byte_add(remote.first as usize).cast();
+                let mut last = first;
+                while !(*last).next.is_null() {
+                    last = (*last).next;
+                }
+                (*last).next = (*page).free;
+                (*page).free = first;
+                (*page).used -= remote.count as u32;
+                changed(heap, page);
             }
-            (*last).next = (*page).free;
-            (*page).free = first;
-            (*page).used -= count;
-            changed(heap, page);
             page = next;
         }
     }
@@ -435,7 +523,7 @@ unsafe fn new_page(heap: *mut Heap, class: usize) -> *mut Page {
                 listed: false,
                 owner: heap,
                 arena,
-                remote: AtomicPtr::new(null_mut()),
+                remote: AtomicU64::new(0),
                 returned: null_mut(),
             });
         }
@@ -563,7 +651,6 @@ unsafe fn commit(shared: *mut Shared) -> bool {
 #[optimize(size)]
 unsafe fn release(page: *mut Page) {
     unsafe {
-        let arena = (*page).arena;
         let _guard = GLOBAL.lock.lock();
         let shared = GLOBAL.shared.get();
         let keep = (*shared).keep.min(((*shared).committed / 2).max(KEEP));
@@ -573,6 +660,22 @@ unsafe fn release(page: *mut Page) {
             (*shared).free_count += 1;
             return;
         }
+        uncommit(page);
+    }
+}
+
+/// Like `release`, for a page whose blocks have no memory any more.
+#[optimize(size)]
+unsafe fn give_back(page: *mut Page) {
+    let _guard = GLOBAL.lock.lock();
+    unsafe { uncommit(page) };
+}
+
+#[optimize(size)]
+unsafe fn uncommit(page: *mut Page) {
+    unsafe {
+        let arena = (*page).arena;
+        let shared = GLOBAL.shared.get();
         (*shared).committed -= 1;
         (*shared).given_back += 1;
         os::decommit(page.cast(), PAGE);
@@ -621,6 +724,7 @@ unsafe fn start_thread() -> *mut Heap {
                 current: [full(); CLASSES],
                 partial: [null_mut(); CLASSES],
                 returned: AtomicPtr::new(null_mut()),
+                waiting: AtomicU32::new(0),
                 idle: null_mut(),
             });
         }
