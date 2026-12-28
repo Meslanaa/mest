@@ -88,25 +88,26 @@ We built the same source with official Rust 1.101.0 and with Mest 0.3.0, using t
 |---|---:|---:|
 | Size of a small program, word counter | 155 KB | **84 KB** |
 | Size of a real project, ripgrep 14.1 | 4.73 MB | **3.94 MB** |
-| Counting words, 18 MB of text | 134 ms | 138 ms |
-| Text formatting and parsing, 5 million lines | 1.52 s | **1.44 s** |
-| Sorting, 20 million numbers, 2 million strings | 1.76 s | 1.76 s |
-| Large data, 2 GB list and a map with 10 million inserts | 2.60 s | **2.32 s** |
-| Threads, 1000 at once, 2 million messages | 245 ms | 249 ms |
-| Slowest frame of a game loop, 60 frames per second, 600 MB world | 5.97 ms | 6.00 ms |
-| Searching source code, ripgrep, Rust's compiler and library | 611 ms | 617 ms |
+| Counting words, 18 MB of text | 135 ms | 140 ms |
+| Text formatting and parsing, 5 million lines | 1.52 s | **1.43 s** |
+| Sorting, 20 million numbers, 2 million strings | 1.81 s | 1.80 s |
+| Large data, 2 GB list and a map with 10 million inserts | 2.34 s | **2.21 s** |
+| Threads, 1000 at once, 2 million messages | **238 ms** | 248 ms |
+| Typical frame of a game loop, 60 frames per second, 600 MB world | 2.94 ms | 2.91 ms |
+| Slow frame of a game loop, one in a hundred is slower | 4.77 ms | 4.25 ms |
+| Searching source code, ripgrep, Rust's compiler and library | 573 ms | 591 ms |
 | Peak memory, large data test | 2153 MB | 2153 MB |
 | Peak memory, game loop | 669 MB | 669 MB |
-| Building a small program, word counter | **1.17 s** | 2.43 s |
-| Building a real project, ripgrep, all packages | **19 s** | 25 s |
+| Building a small program, word counter | **1.03 s** | 2.46 s |
+| Building a real project, ripgrep, all packages | **18 s** | 24 s |
 
-A result in bold is better by more than 4%. Smaller differences are within normal variation.
+A result in bold is better by more than 4%. Smaller differences are within normal variation. The slow frame of the game loop changes by more than 10% from run to run, so neither result is in bold.
 
-Building still takes longer with Mest. ripgrep needs about a third more time than with Rust, where Mest 0.2.0 needed four times as long. Small programs take two to four times as long, a few seconds in our tests. The [guide](src/tools/mest/GUIDE.md) shows how to use Rust's own settings, which build faster and give a bigger program.
+Building still takes longer with Mest. ripgrep needs about 30% more time than with Rust, where Mest 0.2.0 needed more than four times as long. Small programs take two to five times as long, up to six seconds in our tests. The [guide](src/tools/mest/GUIDE.md) shows how to use Rust's own settings, which build faster and give a bigger program.
 
 Part of the size difference comes from settings you can also turn on in Rust, and in ripgrep they account for most of it. Memory use was the same in these tests, because the programs fill it with their own data.
 
-To repeat the measurements, use [`src/tools/mest/bench/run.py`](src/tools/mest/bench/run.py).
+The website shows [how each version did](https://meslanaa.github.io/mest/#versions). To repeat the measurements, use [`src/tools/mest/bench/run.py`](src/tools/mest/bench/run.py).
 
 | | Rust | Mest |
 |---|---|---|
