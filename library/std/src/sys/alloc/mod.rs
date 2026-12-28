@@ -112,6 +112,10 @@ cfg_select! {
 
 pub use imp::{alloc, dealloc, realloc};
 
+/// Mest's default allocator, which is faster and needs less memory than the Windows heap.
+#[cfg(all(windows, target_arch = "x86_64", target_thread_local, not(target_vendor = "win7"), not(test)))]
+pub mod mest;
+
 cfg_select! {
     any(target_os = "hermit", target_os = "solid_asp3", target_os = "uefi", target_os = "zkvm") => {
         #[inline]

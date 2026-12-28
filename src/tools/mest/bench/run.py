@@ -24,8 +24,8 @@ class Counters(ctypes.Structure):
 
 def run(cmd, stdin=None, cwd=None):
     start = time.perf_counter()
-    p = subprocess.Popen(cmd, stdin=stdin, stdout=subprocess.PIPE, cwd=cwd)
-    text = p.communicate()[0]; ms = (time.perf_counter() - start) * 1e3
+    p = subprocess.Popen(cmd, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd)
+    text = b"".join(p.communicate()); ms = (time.perf_counter() - start) * 1e3
     if p.returncode: raise SystemExit(f"{cmd} failed with {p.returncode}")
     c = Counters(cb=ctypes.sizeof(Counters))
     ctypes.WinDLL("psapi").GetProcessMemoryInfo(w.HANDLE(int(p._handle)), ctypes.byref(c), c.cb)
@@ -64,11 +64,11 @@ try:
     measure("words_run", words, [], a.rounds, bytes, lambda ms, _: ms, stdin=text)
     stress = build("stress", HERE / "stress", "stress.exe", 1)
     timed = lambda _, s: float(re.search(rb"time (\d+)", s)[1])
-    for m in ("text", "sort", "threads", "data"):
-        measure(m, stress, [m], a.rounds * 5 if m == "threads" else a.rounds, lambda s: re.split(rb" time ", s)[0], timed)
+    for m in ("text", "tree", "sort", "threads", "data"):
+        measure(m, stress, [m], a.rounds * 5 if m == "threads" else a.rounds, lambda s: re.split(rb"time ", s)[0], timed)
     # The single worst frame is mostly luck, so take the typical one and the slowest of 100.
     frame = lambda p: lambda _, s: float(re.search(p + rb" ([\d.]+)", s)[1])
-    measure("game", stress, ["game"], 11, lambda s: re.split(rb" frame ", s)[0], frame(rb"p50"), also=("game_p99", frame(rb"p99")))
+    measure("game", stress, ["game"], 11, lambda s: re.split(rb"frame ", s)[0], frame(rb"p50"), also=("game_p99", frame(rb"p99")))
     if a.ripgrep:
         rg = build("ripgrep", a.ripgrep, "rg.exe", 1)
         lines = lambda s: hashlib.sha256(b"\n".join(sorted(s.splitlines()))).digest()

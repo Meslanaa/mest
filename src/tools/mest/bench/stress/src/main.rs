@@ -1,5 +1,9 @@
-//! Large-scale loads. Usage: stress <game|data|threads|sort|text> ; prints one result line.
-use std::collections::HashMap;
+//! Large-scale loads. Usage: stress <game|data|threads|sort|text|tree> ; prints the result, and the time on stderr.
+#[cfg(feature = "count")]
+#[path = "../../count.rs"]
+mod count;
+
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 use std::hint::black_box;
 use std::sync::{Arc, Barrier, atomic::{AtomicU64, Ordering}, mpsc};
@@ -31,6 +35,11 @@ fn trim() { unsafe { SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, u
 fn trim() {}
 
 struct Entity { pos: [f32; 3], name: String, items: Vec<u32> }
+
+/// Times go to stderr, so that the output is the same in every run.
+fn took(start: Instant) {
+    eprintln!("time {:.0} ms", start.elapsed().as_secs_f64() * 1e3);
+}
 
 /// 60 fps game: 6 workers over a 600 MB world, objects spawned and freed every frame.
 fn game() {
@@ -74,7 +83,8 @@ fn game() {
     for p in pool { p.join().unwrap(); }
     ms.sort_by(f64::total_cmp);
     let late = ms.iter().filter(|m| **m > 16.667).count();
-    println!("sum={} frame p50 {:.2} ms, p99 {:.2} ms, worst {:.2} ms, late {late}/{frames}", sum.load(Ordering::Relaxed), ms[frames / 2], ms[frames * 99 / 100], ms[frames - 1]);
+    println!("sum={}", sum.load(Ordering::Relaxed));
+    eprintln!("frame p50 {:.2} ms, p99 {:.2} ms, worst {:.2} ms, late {late}/{frames}", ms[frames / 2], ms[frames * 99 / 100], ms[frames - 1]);
 }
 
 /// 2 GB of data plus a 10 million entry map.
@@ -88,7 +98,8 @@ fn data() {
     let mut m: HashMap<u64, u64> = HashMap::new();
     for i in 0..10_000_000 { *m.entry(r.next() % 8_000_000).or_default() += i; }
     let k = m.values().fold(0u64, |a, b| a.wrapping_add(*b));
-    println!("sum={total} {k} time {:.0} ms", start.elapsed().as_secs_f64() * 1e3);
+    println!("sum={total} {k}");
+    took(start);
 }
 
 fn threads() {
@@ -104,7 +115,8 @@ fn threads() {
     drop(tx);
     let sum: u64 = rx.iter().map(|v| v[0] * v[1]).sum();
     for h in hs { h.join().unwrap(); }
-    println!("sum={sum} time {:.0} ms", start.elapsed().as_secs_f64() * 1e3);
+    println!("sum={sum}");
+    took(start);
 }
 
 fn sort() {
@@ -117,7 +129,8 @@ fn sort() {
     words.sort();
     let mut b = base;
     b.sort_unstable();
-    println!("sum={} {} time {:.0} ms", a[1000] ^ b[77], words[5], start.elapsed().as_secs_f64() * 1e3);
+    println!("sum={} {}", a[1000] ^ b[77], words[5]);
+    took(start);
 }
 
 /// Formatting, parsing and UTF-8, where library code dominates.
@@ -133,7 +146,41 @@ fn text() {
         c += p.next().unwrap().chars().filter(|c| c.is_alphabetic()).count();
     }
     black_box(s.replace("öğe", "item").to_uppercase().len());
-    println!("sum={n} {f:.1} {c} time {:.0} ms", start.elapsed().as_secs_f64() * 1e3);
+    println!("sum={n} {f:.1} {c}");
+    took(start);
+}
+
+/// A document in memory, like a parsed JSON file.
+enum Value { Number(f64), Text(String), List(Vec<Value>), Map(BTreeMap<String, Box<Value>>) }
+
+impl Value {
+    fn new(depth: u32, r: &mut Rng) -> Value {
+        let n = r.next();
+        match (depth, n % 6) {
+            (0, 0 | 2 | 4) => Value::Number(n as f64),
+            (0, _) => Value::Text(format!("value {}", n % 100_000)),
+            (_, 0 | 3) => Value::List((0..8).map(|_| Value::new(depth - 1, r)).collect()),
+            _ => Value::Map((0..8).map(|i| (format!("key{i}{}", n % 97), Box::new(Value::new(depth - 1, r)))).collect()),
+        }
+    }
+    fn sum(&self) -> u64 {
+        match self {
+            Value::Number(n) => *n as u64 % 7,
+            Value::Text(s) => s.len() as u64,
+            Value::List(l) => l.iter().map(Value::sum).sum(),
+            Value::Map(m) => m.iter().map(|(k, v)| k.len() as u64 + v.sum()).sum(),
+        }
+    }
+}
+
+/// Many small allocations: builds and drops documents while one stays.
+fn tree() {
+    let start = Instant::now();
+    let mut r = Rng(9);
+    let keep = Value::new(6, &mut r);
+    let sum: u64 = (0..12).map(|_| Value::new(6, &mut r).sum()).sum();
+    println!("sum={}", sum + keep.sum());
+    took(start);
 }
 
 fn main() {
@@ -143,6 +190,7 @@ fn main() {
         Some("threads") => threads(),
         Some("sort") => sort(),
         Some("text") => text(),
-        _ => eprintln!("game|data|threads|sort|text"),
+        Some("tree") => tree(),
+        _ => eprintln!("game|data|threads|sort|text|tree"),
     }
 }

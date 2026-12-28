@@ -458,7 +458,10 @@ pub mod __default_lib_allocator {
     // We call the system functions directly to avoid any overheads introduced
     // by the roundtrip through `impl Allocator for System` and
     // `impl<A: GlobalAllocator> GlobalAlloc for A`.
+    #[cfg(not(all(windows, target_arch = "x86_64", target_thread_local, not(target_vendor = "win7"))))]
     use crate::sys::alloc as imp;
+    #[cfg(all(windows, target_arch = "x86_64", target_thread_local, not(target_vendor = "win7")))]
+    use crate::sys::alloc::mest as imp;
 
     // These magic symbol names are used as a fallback for implementing the
     // `__rust_alloc` etc symbols (see `src/liballoc/alloc.rs`) when there is

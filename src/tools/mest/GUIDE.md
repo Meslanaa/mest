@@ -1,6 +1,6 @@
 # Mest guide (for AI agents and developers)
 
-Mest 0.3.0 is a fork of Rust 1.101.0. The language, the standard library API and
+Mest 0.4.0 is a fork of Rust 1.101.0. The language, the standard library API and
 crates.io packages are the same as in Rust 1.101.0. Every `.rs` file is ordinary
 Rust. The only addition to the language is the short form of the main file below.
 
@@ -40,6 +40,8 @@ Packages from crates.io need a project.
     mest test           # run tests
     mest report         # list unused code, unused packages and build leftovers
     mest build          # final program: target/release/
+    mest profile        # run it and show processor time, memory, disk use and energy
+    mest compare        # build with Rust as well and compare (projects with main.rs)
 
 Use `mest` where you would use `cargo`. Any other Cargo command works too.
 `mest build --profile dev` gives a faster build with debug checks.
@@ -55,6 +57,12 @@ Use `mest` where you would use `cargo`. Any other Cargo command works too.
   Panic messages, line numbers and `catch_unwind` work as usual; `RUST_BACKTRACE`
   shows nothing. Debug builds (`--profile dev`) keep full backtraces.
 - `MEST_STD=full` as an environment variable selects the regular library.
+- Memory comes from Mest's own allocator. It is made for many small blocks and for lists
+  that grow, and needs no change in your code. `std::alloc::System` is still the Windows
+  heap. To use that for everything, as Rust does, add this to the program:
+
+      #[global_allocator]
+      static HEAP: std::alloc::System = std::alloc::System;
 
 To build with Rust's own release settings, put this in `Cargo.toml`. The program gets bigger:
 
@@ -90,11 +98,19 @@ by line. Ignore it for files that are always small. Turn a warning off with
 - `opt-level = "s"` in `[profile.release]` saves a little more. Use it for desktop
   apps and small tools; it slows text-heavy or compute-heavy programs.
 
+## Measuring
+
+`mest profile` runs the project, or any program: `mest profile --runs 10 app.exe input.txt`.
+It shows the middle value of all runs. Energy is the whole processor's, and only newer
+computers report it. Both commands warn if other programs were busy, because that spoils the
+result. `--json <file>` saves every run. `mest compare --matched` also builds with Rust using
+Mest's kind of settings, to show what comes from the settings alone.
+
 ## Using less memory
 
 - Read large input piece by piece (`read_lines`, `BufRead::read_line`, `Read::read`
   with a buffer) instead of `read_to_string` on the whole file. It is slower, but in
-  one test it used 9 MB instead of 43 MB.
+  one test it used 9 MB instead of 26 MB.
 - In a desktop app, run rare heavy work such as updating or importing in a
   short-lived helper process. All of its memory returns to the system when it ends.
 - Load images when they are shown, and drop them when they are hidden.

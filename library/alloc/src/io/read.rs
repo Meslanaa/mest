@@ -1001,6 +1001,11 @@ pub fn default_read_to_end<R: Read + ?Sized>(
             else if bytes_read == max_read_size {
                 max_read_size = max_read_size.saturating_mul(2);
             }
+            // Mest: Windows touches the whole buffer before it reads, also the part that stays
+            // empty. Asking for less at a time keeps the free half of a doubled buffer unused.
+            if cfg!(windows) {
+                max_read_size = max_read_size.min(1 << 20);
+            }
         }
     }
 }

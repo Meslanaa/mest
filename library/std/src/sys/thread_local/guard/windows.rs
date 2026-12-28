@@ -270,4 +270,8 @@ unsafe extern "system" fn cleanup(_ptr: *const c_void) {
     }
 
     crate::rt::thread_cleanup();
+
+    // Mest: comes last, because everything above may still allocate.
+    #[cfg(all(target_arch = "x86_64", target_thread_local, not(target_vendor = "win7"), not(test)))]
+    crate::sys::alloc::mest::end_thread();
 }

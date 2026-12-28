@@ -1,3 +1,7 @@
+#[cfg(feature = "count")]
+#[path = "../../count.rs"]
+mod count;
+
 use std::collections::HashMap;
 
 // Reads text from stdin and prints the ten most frequent words.

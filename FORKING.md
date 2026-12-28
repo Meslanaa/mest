@@ -16,7 +16,7 @@ Programs you build with Mest are yours. They don't have to mention Mest.
 
 ## The name Mest
 
-The licenses cover only the code. For the name there is a separate rule, so that people who download Mest 0.3 all get the same thing.
+The licenses cover only the code. For the name there is a separate rule, so that people who download Mest 0.4 all get the same thing.
 
 | You want to | Name |
 |---|---|

@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, ExitStatus};
 use std::{env, fs, io};
 
+mod measure;
+
 const GUIDE: &str = include_str!("../GUIDE.md");
 const HELP: &str = "\
 The Mest programming language
@@ -18,6 +20,8 @@ Usage: mest <command> [options]
   test             Run the tests
   add <package>    Add a package from crates.io
   report           Show unused code, unused packages, memory use and build leftovers
+  profile          Measure processor time, memory, disk use and energy
+  compare          Build this project with Rust and Mest, and measure both
   clean            Delete build leftovers
   guide            Print the guide for AI agents and developers
   --version        Print the version
@@ -42,6 +46,8 @@ fn main() -> ExitCode {
         }
         Some("report") => report(),
         Some("new") => new(rest),
+        Some("profile") => measure::profile(rest),
+        Some("compare") => measure::compare(rest),
         Some(cmd @ ("build" | "run")) if rest.first().is_some_and(|a| is_source(a)) => single_file(cmd, rest),
         // Only these two default to a release build; `--profile dev` still selects the fast one.
         Some(cmd @ ("build" | "run")) => {
