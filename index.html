@@ -66,15 +66,20 @@ small{color:var(--soft);font-size:.92rem;font-weight:400;display:block}
 .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 56px;margin-top:26px}
 .facts p{margin:0}
 ul{padding-left:1.3em;max-width:70ch}li{margin-bottom:10px}
+.secs{display:grid;grid-template-columns:9.5rem 1fr;gap:14px 24px;margin:26px 0 12px;align-items:start}
+.secs dt{font-weight:700;line-height:1.25}.secs dt small{font-variant-numeric:tabular-nums}
+.secs dd{margin:0;display:grid;grid-template-columns:repeat(auto-fill,20px);gap:3px}
+.secs i{width:20px;height:20px;background:url("tile-mest.svg")}.secs .rust i{background-image:url("tile-rust-dark.svg")}
+.log{margin:30px 0 0}.log dt{font-weight:700;font-size:1.1rem}.log dt small{display:inline;margin-left:10px}.log dd{margin:2px 0 18px;max-width:66ch}
 footer{margin-top:88px;padding:32px 0 48px;border-top:3px solid var(--cobalt);color:var(--soft)}
 @media(max-width:900px){.two{grid-template-columns:1fr}}
-@media(max-width:760px){.walls,.two,.facts{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(auto-fill,14px);gap:2px}.tiles i{width:14px;height:14px;background-size:cover}section{padding-top:56px}h1{margin-top:20px}}
+@media(max-width:760px){.walls,.two,.facts{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(auto-fill,14px);gap:2px}.tiles i,.secs i{width:14px;height:14px;background-size:cover}.secs{grid-template-columns:1fr;gap:6px}.secs dd{grid-template-columns:repeat(auto-fill,14px);gap:2px;margin-bottom:14px}section{padding-top:56px}h1{margin-top:20px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><strong>Mest</strong><a href="#install">Install</a><a href="#compare">Mest and Rust</a><a href="#fork">Forking</a><a href="https://github.com/Meslanaa/mest">Source on GitHub</a><a href="tr/" lang="tr" hreflang="tr">Türkçe</a></header>
+<header><strong>Mest</strong><a href="#install">Install</a><a href="#compare">Mest and Rust</a><a href="#versions">Versions</a><a href="#fork">Forking</a><a href="https://github.com/Meslanaa/mest">Source on GitHub</a><a href="tr/" lang="tr" hreflang="tr">Türkçe</a></header>
 <h1>Rust, minus what your program never uses</h1>
 <p class="lead">Mest is an open-source programming language, made as a fork of the Rust compiler. It uses the same code and packages as Rust and builds smaller programs that run just as fast.</p>
 </div>
@@ -168,25 +173,59 @@ for (word, count) in words.iter().take(10) {
 <p>We built the same source with official Rust 1.101.0 and with Mest 0.3.0, using the default release settings of each, on Windows 11 with 12 cores and 32 GB of memory. The programs printed the same results in every test.</p>
 <div class="scroll"><table><thead><tr><th>Test</th><th>Rust</th><th>Mest</th></tr></thead><tbody><tr><th scope="row">Size of a small program<small>word counter</small></th><td>155 KB</td><td class="win">84 KB</td></tr>
 <tr><th scope="row">Size of a real project<small>ripgrep 14.1</small></th><td>4.73 MB</td><td class="win">3.94 MB</td></tr>
-<tr><th scope="row">Counting words<small>18 MB of text</small></th><td>134 ms</td><td>138 ms</td></tr>
-<tr><th scope="row">Text formatting and parsing<small>5 million lines</small></th><td>1.52 s</td><td class="win">1.44 s</td></tr>
-<tr><th scope="row">Sorting<small>20 million numbers, 2 million strings</small></th><td>1.76 s</td><td>1.76 s</td></tr>
-<tr><th scope="row">Large data<small>2 GB list and a map with 10 million inserts</small></th><td>2.60 s</td><td class="win">2.32 s</td></tr>
-<tr><th scope="row">Threads<small>1000 at once, 2 million messages</small></th><td>245 ms</td><td>249 ms</td></tr>
-<tr><th scope="row">Slowest frame of a game loop<small>60 frames per second, 600 MB world</small></th><td>5.97 ms</td><td>6.00 ms</td></tr>
-<tr><th scope="row">Searching source code<small>ripgrep, Rust's compiler and library</small></th><td>611 ms</td><td>617 ms</td></tr>
+<tr><th scope="row">Counting words<small>18 MB of text</small></th><td>135 ms</td><td>140 ms</td></tr>
+<tr><th scope="row">Text formatting and parsing<small>5 million lines</small></th><td>1.52 s</td><td class="win">1.43 s</td></tr>
+<tr><th scope="row">Sorting<small>20 million numbers, 2 million strings</small></th><td>1.81 s</td><td>1.80 s</td></tr>
+<tr><th scope="row">Large data<small>2 GB list and a map with 10 million inserts</small></th><td>2.34 s</td><td class="win">2.21 s</td></tr>
+<tr><th scope="row">Threads<small>1000 at once, 2 million messages</small></th><td class="win">238 ms</td><td>248 ms</td></tr>
+<tr><th scope="row">Typical frame of a game loop<small>60 frames per second, 600 MB world</small></th><td>2.94 ms</td><td>2.91 ms</td></tr>
+<tr><th scope="row">Slow frame of a game loop<small>one in a hundred is slower</small></th><td>4.77 ms</td><td>4.25 ms</td></tr>
+<tr><th scope="row">Searching source code<small>ripgrep, Rust's compiler and library</small></th><td>573 ms</td><td>591 ms</td></tr>
 <tr><th scope="row">Peak memory<small>large data test</small></th><td>2153 MB</td><td>2153 MB</td></tr>
 <tr><th scope="row">Peak memory<small>game loop</small></th><td>669 MB</td><td>669 MB</td></tr>
-<tr><th scope="row">Building a small program<small>word counter</small></th><td class="win">1.17 s</td><td>2.43 s</td></tr>
-<tr><th scope="row">Building a real project<small>ripgrep, all packages</small></th><td class="win">19 s</td><td>25 s</td></tr></tbody></table></div>
-<p style="margin-top:20px">Green marks a result that is better by more than 4%. Building still takes longer with Mest: about a third more for ripgrep, and two to four times as long for small programs, which is a few seconds. The <a href="https://github.com/Meslanaa/mest/blob/mest/src/tools/mest/GUIDE.md">guide</a> shows how to use Rust's own settings, which build faster and give a bigger program.</p>
+<tr><th scope="row">Building a small program<small>word counter</small></th><td class="win">1.03 s</td><td>2.46 s</td></tr>
+<tr><th scope="row">Building a real project<small>ripgrep, all packages</small></th><td class="win">18 s</td><td>24 s</td></tr></tbody></table></div>
+<p style="margin-top:20px">Green marks a result that is better by more than 4%. The slow frame of the game loop changes by more than 10% from run to run, so it has no mark. Building still takes longer with Mest: about 30% more for ripgrep, and two to five times as long for small programs, up to six seconds in our tests. The <a href="https://github.com/Meslanaa/mest/blob/mest/src/tools/mest/GUIDE.md">guide</a> shows how to use Rust's own settings, which build faster and give a bigger program.</p>
 <p>Part of the size difference comes from settings you can also turn on in Rust, and in ripgrep they account for most of it. The rest comes from a standard library without the backtrace printer. Memory use was the same in these tests, because the programs fill it with their own data. You can <a href="https://github.com/Meslanaa/mest/blob/mest/src/tools/mest/bench/run.py">run the tests yourself</a>.</p>
 <div class="facts">
 <div><h3>Same as Rust</h3><p>The language, the standard library, borrow checking, and every package on crates.io.</p></div>
 <div><h3>Different in release builds</h3><p>A panic shows its message and line, but no backtrace. Debug builds still print one, and <code>MEST_STD=full</code> brings it back.</p></div>
-<div><h3>Not there yet</h3><p>Linux, macOS and ARM. Editor support for <code>.mest</code> files. rustfmt and Clippy are not in the download.</p></div>
+<div><h3>Not there yet</h3><p>Linux, macOS and ARM, which come after the Windows version is finished. Editor support for <code>.mest</code> files. rustfmt and Clippy are not in the download.</p></div>
 <div><h3>How it was tested</h3><p>All 6,509 tests of Rust's core, alloc and std pass with the small library. Of 22,095 compiler tests, 22,094 pass, and the last one also fails with official Rust on the same computer. Of the 4,071 Cargo tests that ran, 3,959 pass. 5 fail because Mest has different default settings, and the rest come from the test computer (Turkish Windows messages, no permission for symlinks) or from parts that Mest leaves out. ripgrep's own 406 tests pass.</p></div>
 </div>
+</section>
+
+<section id="versions">
+<h2>What each version changed</h2>
+<p>This is the time to build ripgrep and all its packages. One tile is one second.</p>
+<dl class="secs"><dt>Rust 1.101<small>18 s</small></dt><dd class="rust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd><dt>Mest 0.2.0<small>84 s</small></dt><dd class="" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd><dt>Mest 0.3.0<small>24 s</small></dt><dd class="" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd></dl>
+<dl class="log"><dt>Mest 0.3.0<small>27 December 2026</small></dt><dd>Large projects build three times faster than with 0.2.0. Packages are built side by side, and big ones are optimized on several cores.</dd><dt>Mest 0.2.0<small>27 December 2026</small></dt><dd>The first public version, with smaller release builds, the short <code>main.mest</code> form, memory warnings and <code>mest report</code>.</dd></dl>
+<h3>Speed, size and memory</h3>
+<p>We measured every version again in one session on the same computer, so the numbers can be compared. Green is more than 4% better than the version before, red is more than 4% worse.</p>
+<div class="scroll"><table><thead><tr><th>Test</th><th>Rust 1.101</th><th>Mest 0.2.0</th><th>Mest 0.3.0</th></tr></thead><tbody><tr><th scope="row">Size of a small program<small>word counter</small></th><td>155 KB</td><td>84 KB</td><td>84 KB</td></tr>
+<tr><th scope="row">Size of a real project<small>ripgrep 14.1</small></th><td>4.73 MB</td><td>3.90 MB</td><td>3.94 MB</td></tr>
+<tr><th scope="row">Counting words<small>18 MB of text</small></th><td>135 ms</td><td>139 ms</td><td>140 ms</td></tr>
+<tr><th scope="row">Text formatting and parsing<small>5 million lines</small></th><td>1.52 s</td><td>1.44 s</td><td>1.43 s</td></tr>
+<tr><th scope="row">Sorting<small>20 million numbers, 2 million strings</small></th><td>1.81 s</td><td>1.81 s</td><td>1.80 s</td></tr>
+<tr><th scope="row">Large data<small>2 GB list and a map with 10 million inserts</small></th><td>2.34 s</td><td>2.19 s</td><td>2.21 s</td></tr>
+<tr><th scope="row">Threads<small>1000 at once, 2 million messages</small></th><td>238 ms</td><td>247 ms</td><td>248 ms</td></tr>
+<tr><th scope="row">Typical frame of a game loop<small>60 frames per second, 600 MB world</small></th><td>2.94 ms</td><td>2.86 ms</td><td>2.91 ms</td></tr>
+<tr><th scope="row">Slow frame of a game loop<small>one in a hundred is slower</small></th><td>4.77 ms</td><td>4.56 ms</td><td>4.25 ms</td></tr>
+<tr><th scope="row">Searching source code<small>ripgrep, Rust's compiler and library</small></th><td>573 ms</td><td>576 ms</td><td>591 ms</td></tr>
+<tr><th scope="row">Peak memory<small>large data test</small></th><td>2153 MB</td><td>2153 MB</td><td>2153 MB</td></tr>
+<tr><th scope="row">Peak memory<small>game loop</small></th><td>669 MB</td><td>669 MB</td><td>669 MB</td></tr>
+<tr><th scope="row">Building a small program<small>word counter</small></th><td>1.03 s</td><td>2.37 s</td><td>2.46 s</td></tr>
+<tr><th scope="row">Building a real project<small>ripgrep, all packages</small></th><td>18 s</td><td>84 s</td><td class="win">24 s</td></tr></tbody></table></div>
+<h3 style="margin-top:40px">Tests passed</h3>
+<p>These are the tests of Rust, Cargo and ripgrep, run with Mest. We looked into every failure, and none comes from a bug in Mest.</p>
+<div class="scroll"><table><thead><tr><th>Test suite</th><th>Mest 0.2.0</th><th>Mest 0.3.0</th></tr></thead><tbody><tr><th scope="row">Standard library<small>core, alloc and std</small></th><td>6,509 / 6,509</td><td>6,509 / 6,509</td></tr>
+<tr><th scope="row">Compiler<small>tests/ui</small></th><td>22,094 / 22,095</td><td>22,094 / 22,095</td></tr>
+<tr><th scope="row">Generated code<small>tests/codegen-llvm</small></th><td>not run</td><td>792 / 792</td></tr>
+<tr><th scope="row">Complete builds<small>tests/run-make</small></th><td>not run</td><td>359 / 361</td></tr>
+<tr><th scope="row">Cargo<small>its own test suite</small></th><td>3,957 / 4,070</td><td>3,959 / 4,071</td></tr>
+<tr><th scope="row">ripgrep<small>its own tests, built with Mest</small></th><td>406 / 406</td><td>406 / 406</td></tr></tbody></table></div>
+<h3 style="margin-top:40px">Next: 0.4.0</h3>
+<p>The next version is about measuring more: processor time, memory allocations, disk use and energy. That shows where Mest really saves something and where it doesn't yet. Its results will be added to these tables when it is out.</p>
 </section>
 
 <section id="fork">
