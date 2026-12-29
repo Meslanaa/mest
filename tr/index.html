@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://meslanaa.github.io/mest/tr/">
 <meta property="og:title" content="Mest programlama dili: daha küçük Rust">
 <meta property="og:description" content="Mest, Rust tabanlı açık kaynak bir programlama dili. Aynı kod ve paketlerle daha küçük programlar üretir, boşa giden belleği derlerken gösterir. Windows için ücretsiz indir.">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Mest", "alternateName": ["Mest programming language", "Mest programlama dili"], "url": "https://meslanaa.github.io/mest/"}, {"@type": "SoftwareApplication", "name": "Mest", "description": "Mest, Rust tabanlı açık kaynak bir programlama dili. Aynı kod ve paketlerle daha küçük programlar üretir, boşa giden belleği derlerken gösterir. Windows için ücretsiz indir.", "url": "https://meslanaa.github.io/mest/tr/", "inLanguage": "tr", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": "0.3.0", "downloadUrl": "https://github.com/Meslanaa/mest/releases/latest", "sameAs": "https://github.com/Meslanaa/mest", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Mest", "alternateName": ["Mest programming language", "Mest programlama dili"], "url": "https://meslanaa.github.io/mest/"}, {"@type": "SoftwareApplication", "name": "Mest", "description": "Mest, Rust tabanlı açık kaynak bir programlama dili. Aynı kod ve paketlerle daha küçük programlar üretir, boşa giden belleği derlerken gösterir. Windows için ücretsiz indir.", "url": "https://meslanaa.github.io/mest/tr/", "inLanguage": "tr", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": "0.4.0", "downloadUrl": "https://github.com/Meslanaa/mest/releases/latest", "sameAs": "https://github.com/Meslanaa/mest", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}</script>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -81,16 +81,16 @@ footer{margin-top:88px;padding:32px 0 48px;border-top:3px solid var(--cobalt);co
 <div class="wrap">
 <header><strong>Mest</strong><a href="#install">Kurulum</a><a href="#compare">Mest ve Rust</a><a href="#versions">Sürümler</a><a href="#fork">Fork yapmak</a><a href="https://github.com/Meslanaa/mest">GitHub'da kaynak kodu</a><a href="../" lang="en" hreflang="en">English</a></header>
 <h1>Rust, ama kullanmadığın yük olmadan</h1>
-<p class="lead">Mest, Rust derleyicisinden türetilmiş açık kaynak bir programlama dili. Rust ile aynı kodu ve paketleri kullanır, aynı hızda çalışan daha küçük programlar üretir.</p>
+<p class="lead">Mest, Rust derleyicisinden türetilmiş açık kaynak bir programlama dili. Rust ile aynı kodu ve paketleri kullanır, daha küçük programlar üretir. Çok sayıda küçük veriyle uğraşan programlar üstelik daha hızlı çalışır ve daha az bellek kullanır.</p>
 </div>
 
 <div class="wall"><div class="wrap">
 <div class="pick" role="group" aria-label="Karşılaştırılacak program"><button type="button" aria-pressed="true">Kelime sayacı</button><button type="button" aria-pressed="false">ripgrep</button></div>
 <div class="walls">
 <div><h3 id="rs">155 KB</h3><p>Rust 1.101 ile derlendi</p><div class="tiles" id="rt" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-<div class="mest"><h3 id="ms">84 KB</h3><p>Mest 0.3 ile derlendi, kaynak kod aynı</p><div class="tiles" id="mt" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="mest"><h3 id="ms">97 KB</h3><p>Mest 0.4 ile derlendi, kaynak kod aynı</p><div class="tiles" id="mt" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 </div>
-<p class="foot" id="scale">Kelime sayan küçük bir program. Bir karo 1 KB. %46 daha küçük.</p>
+<p class="foot" id="scale">Kelime sayan küçük bir program. Bir karo 1 KB. %38 daha küçük.</p>
 </div></div>
 
 <main class="wrap">
@@ -170,62 +170,77 @@ for (word, count) in words.iter().take(10) {
 
 <section id="compare">
 <h2>Mest ve Rust yan yana</h2>
-<p>Aynı kaynak kodu resmi Rust 1.101.0 ve Mest 0.3.0 ile, ikisinin de varsayılan yayın ayarlarıyla derledik. Bilgisayarda Windows 11, 12 çekirdek ve 32 GB bellek vardı. Programlar her testte aynı sonucu verdi.</p>
-<div class="scroll"><table><thead><tr><th>Test</th><th>Rust</th><th>Mest</th></tr></thead><tbody><tr><th scope="row">Küçük bir programın boyutu<small>kelime sayacı</small></th><td>155 KB</td><td class="win">84 KB</td></tr>
+<p>Aynı kaynak kodu resmi Rust 1.101.0 ve Mest 0.4.0 ile, ikisinin de varsayılan yayın ayarlarıyla derledik. Bilgisayarda Windows 11, 12 çekirdek ve 32 GB bellek vardı. Programlar her testte aynı sonucu verdi.</p>
+<div class="scroll"><table><thead><tr><th>Test</th><th>Rust</th><th>Mest</th></tr></thead><tbody><tr><th scope="row">Küçük bir programın boyutu<small>kelime sayacı</small></th><td>155 KB</td><td class="win">97 KB</td></tr>
 <tr><th scope="row">Gerçek bir projenin boyutu<small>ripgrep 14.1</small></th><td>4,73 MB</td><td class="win">3,94 MB</td></tr>
-<tr><th scope="row">Kelime sayma<small>18 MB metin</small></th><td>135 ms</td><td>140 ms</td></tr>
-<tr><th scope="row">Metin biçimleme ve okuma<small>5 milyon satır</small></th><td>1,52 sn</td><td class="win">1,43 sn</td></tr>
-<tr><th scope="row">Sıralama<small>20 milyon sayı, 2 milyon metin</small></th><td>1,81 sn</td><td>1,80 sn</td></tr>
-<tr><th scope="row">Büyük veri<small>2 GB liste ve 10 milyon eklemeli tablo</small></th><td>2,34 sn</td><td class="win">2,21 sn</td></tr>
-<tr><th scope="row">İş parçacıkları<small>aynı anda 1000 tane, 2 milyon mesaj</small></th><td class="win">238 ms</td><td>248 ms</td></tr>
-<tr><th scope="row">Oyun döngüsünde tipik kare<small>saniyede 60 kare, 600 MB dünya</small></th><td>2,94 ms</td><td>2,91 ms</td></tr>
-<tr><th scope="row">Oyun döngüsünde yavaş kare<small>yüz kareden biri bundan yavaş</small></th><td>4,77 ms</td><td>4,25 ms</td></tr>
-<tr><th scope="row">Kaynak kodda arama<small>ripgrep, Rust'ın derleyicisi ve kütüphanesi</small></th><td>573 ms</td><td>591 ms</td></tr>
-<tr><th scope="row">En yüksek bellek kullanımı<small>büyük veri testi</small></th><td>2153 MB</td><td>2153 MB</td></tr>
-<tr><th scope="row">En yüksek bellek kullanımı<small>oyun döngüsü</small></th><td>669 MB</td><td>669 MB</td></tr>
-<tr><th scope="row">Küçük bir programı derleme<small>kelime sayacı</small></th><td class="win">1,03 sn</td><td>2,46 sn</td></tr>
-<tr><th scope="row">Gerçek bir projeyi derleme<small>ripgrep, bütün paketleriyle</small></th><td class="win">18 sn</td><td>24 sn</td></tr></tbody></table></div>
-<p style="margin-top:20px">Yeşil, %4'ten fazla iyi olan sonucu gösterir. Oyun döngüsündeki yavaş kare her çalıştırmada %10'dan fazla oynuyor, bu yüzden işaretlenmedi. Mest ile derlemek hâlâ daha uzun sürüyor: ripgrep'te yaklaşık %30 fazla, küçük programlarda iki ila beş kat, testlerimizde en çok altı saniye. <a href="https://github.com/Meslanaa/mest/blob/mest/src/tools/mest/GUIDE.md">Rehberde</a> Rust'ın kendi ayarlarına nasıl geçileceği yazıyor; o ayarlar daha hızlı derliyor ama program büyüyor.</p>
-<p>Boyut farkının bir kısmı Rust'ta da açılabilen ayarlardan geliyor; ripgrep'te farkın çoğu bu. Gerisi, hata izi yazdıran bölümü çıkarılmış standart kütüphaneden. Bellek kullanımı bu testlerde aynı çıktı, çünkü belleği programların kendi verisi dolduruyor. <a href="https://github.com/Meslanaa/mest/blob/mest/src/tools/mest/bench/run.py">Testleri kendin de çalıştırabilirsin</a>.</p>
+<tr><th scope="row">Kelime sayma<small>18 MB metin</small></th><td>133 ms</td><td>137 ms</td></tr>
+<tr><th scope="row">Metin biçimleme ve okuma<small>5 milyon satır</small></th><td>1,52 sn</td><td class="win">1,35 sn</td></tr>
+<tr><th scope="row">Çok sayıda küçük veri<small>okunmuş JSON dosyaları gibi belgeler</small></th><td>0,91 sn</td><td class="win">0,46 sn</td></tr>
+<tr><th scope="row">Sıralama<small>20 milyon sayı, 2 milyon metin</small></th><td>1,72 sn</td><td class="win">1,46 sn</td></tr>
+<tr><th scope="row">Büyük veri<small>2 GB liste ve 10 milyon eklemeli tablo</small></th><td>2,29 sn</td><td class="win">1,66 sn</td></tr>
+<tr><th scope="row">İş parçacıkları<small>aynı anda 1000 tane, 2 milyon mesaj</small></th><td class="win">217 ms</td><td>317 ms</td></tr>
+<tr><th scope="row">Oyun döngüsünde tipik kare<small>saniyede 60 kare, 600 MB dünya</small></th><td>2,48 ms</td><td class="win">1,36 ms</td></tr>
+<tr><th scope="row">Oyun döngüsünde yavaş kare<small>yüz kareden biri bundan yavaş</small></th><td>6,12 ms</td><td>3,95 ms</td></tr>
+<tr><th scope="row">Kaynak kodda arama<small>ripgrep, Rust'ın derleyicisi ve kütüphanesi</small></th><td>572 ms</td><td>568 ms</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>kelime sayma</small></th><td>42 MB</td><td class="win">26 MB</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>küçük veriler</small></th><td>65 MB</td><td class="win">51 MB</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>kaynak kodda arama</small></th><td class="win">13 MB</td><td>16 MB</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>büyük veri testi</small></th><td>2153 MB</td><td class="win">2005 MB</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>oyun döngüsü</small></th><td>670 MB</td><td>665 MB</td></tr>
+<tr><th scope="row">Küçük bir programı derleme<small>kelime sayacı</small></th><td class="win">1,02 sn</td><td>2,57 sn</td></tr>
+<tr><th scope="row">Gerçek bir projeyi derleme<small>ripgrep, bütün paketleriyle</small></th><td class="win">16 sn</td><td>23 sn</td></tr></tbody></table></div>
+<p style="margin-top:20px">Yeşil, %4'ten fazla iyi olan sonucu gösterir. Oyun döngüsündeki yavaş kare her çalıştırmada %10'dan fazla oynuyor, bu yüzden işaretlenmedi. Mest ile derlemek hâlâ daha uzun sürüyor: ripgrep'te %30-40 fazla, küçük programlarda iki ila beş kat, testlerimizde en çok altı saniye. <a href="https://github.com/Meslanaa/mest/blob/mest/src/tools/mest/GUIDE.md">Rehberde</a> Rust'ın kendi ayarlarına nasıl geçileceği yazıyor; o ayarlar daha hızlı derliyor ama program büyüyor.</p>
+<p>Boyut farkının bir kısmı Rust'ta da açılabilen ayarlardan geliyor; ripgrep'te farkın çoğu bu. Gerisi, hata izi yazdıran bölümü çıkarılmış standart kütüphaneden. Hız ve bellek kazancı Mest'in kendi bellek yöneticisinden geliyor: her iş parçacığının kendi küçük blok deposu var, uzun listeler de yerinde büyüyor. Çok sayıda iş parçacığı tek bir kanala yalnızca minik mesajlar gönderdiğinde ise Mest Rust'tan yavaş. <a href="https://github.com/Meslanaa/mest/blob/mest/src/tools/mest/bench/run.py">Testleri kendin de çalıştırabilirsin</a>.</p>
 <div class="facts">
 <div><h3>Rust ile aynı olanlar</h3><p>Dil, standart kütüphane, borrow checker ve crates.io'daki bütün paketler.</p></div>
 <div><h3>Yayın derlemesinde farklı olan</h3><p>Program çökerse mesajı ve satırı gösterir, hata izini göstermez. Hata ayıklama derlemesinde iz durur, <code>MEST_STD=full</code> da onu geri getirir.</p></div>
 <div><h3>Henüz olmayanlar</h3><p>Linux, macOS ve ARM desteği; bunlar Windows sürümü tamamlandıktan sonra gelecek. <code>.mest</code> dosyaları için editör desteği. İndirilen pakette rustfmt ve Clippy yok.</p></div>
-<div><h3>Nasıl test edildi</h3><p>Rust'ın core, alloc ve std testlerinin 6.509'u da küçük kütüphaneyle geçiyor. 22.095 derleyici testinden 22.094'ü geçiyor; kalan test aynı bilgisayarda resmi Rust'ta da kalıyor. Çalışan 4.071 Cargo testinin 3.959'u geçiyor. 5'i Mest'in varsayılan ayarları farklı olduğu için kalıyor, diğerleri test bilgisayarından (Türkçe Windows mesajları, sembolik bağlantı izni) ya da Mest'te bulunmayan parçalardan geliyor. ripgrep'in kendi 406 testi geçiyor.</p></div>
+<div><h3>Nasıl test edildi</h3><p>Rust'ın core, alloc ve std testlerinin 6.509'u da küçük kütüphaneyle geçiyor. 22.095 derleyici testinden 22.094'ü geçiyor; kalan test aynı bilgisayarda resmi Rust'ta da kalıyor. Çalışan 4.071 Cargo testinin 3.958'i geçiyor. 5'i Mest'in varsayılan ayarları farklı olduğu için kalıyor, diğerleri test bilgisayarından (Türkçe Windows mesajları, sembolik bağlantı izni) ya da Mest'te bulunmayan parçalardan geliyor. ripgrep'in kendi 406 testi geçiyor.</p></div>
 </div>
 </section>
 
 <section id="versions">
 <h2>Sürümden sürüme Mest</h2>
 <p>ripgrep'i bütün paketleriyle derlemek bu kadar sürüyor. Her karo bir saniye.</p>
-<dl class="secs"><dt>Rust 1.101<small>18 sn</small></dt><dd class="rust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd><dt>Mest 0.2.0<small>84 sn</small></dt><dd class="" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd><dt>Mest 0.3.0<small>24 sn</small></dt><dd class="" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd></dl>
-<dl class="log"><dt>Mest 0.3.0<small>27 Aralık 2026</small></dt><dd>Büyük projeler 0.2.0'a göre üç kat hızlı derleniyor. Paketler yan yana derleniyor, büyük olanlar birden fazla çekirdekte optimize ediliyor.</dd><dt>Mest 0.2.0<small>27 Aralık 2026</small></dt><dd>Herkese açık ilk sürüm: daha küçük yayın derlemeleri, kısa <code>main.mest</code> biçimi, bellek uyarıları ve <code>mest report</code>.</dd></dl>
+<dl class="secs"><dt>Rust 1.101<small>16 sn</small></dt><dd class="rust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd><dt>Mest 0.2.0<small>77 sn</small></dt><dd class="" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd><dt>Mest 0.3.0<small>22 sn</small></dt><dd class="" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd><dt>Mest 0.4.0<small>23 sn</small></dt><dd class="" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></dd></dl>
+<dl class="log"><dt>Mest 0.4.0<small>29 Aralık 2026</small></dt><dd>Çok sayıda küçük veriyle çalışan programlar yaklaşık iki kat hızlandı ve daha az bellek kullanıyor, çünkü Mest'in artık kendi bellek yöneticisi var. Büyüyen listeler artık kopyalanmıyor. Yeni komutlar: <code>mest profile</code> ve <code>mest compare</code>.</dd><dt>Mest 0.3.0<small>27 Aralık 2026</small></dt><dd>Büyük projeler 0.2.0'a göre üç kat hızlı derleniyor. Paketler yan yana derleniyor, büyük olanlar birden fazla çekirdekte optimize ediliyor.</dd><dt>Mest 0.2.0<small>27 Aralık 2026</small></dt><dd>Herkese açık ilk sürüm: daha küçük yayın derlemeleri, kısa <code>main.mest</code> biçimi, bellek uyarıları ve <code>mest report</code>.</dd></dl>
 <h3>Hız, boyut ve bellek</h3>
 <p>Sayılar karşılaştırılabilsin diye bütün sürümleri aynı bilgisayarda, aynı oturumda yeniden ölçtük. Yeşil, bir önceki sürümden %4'ten fazla iyi; kırmızı, %4'ten fazla kötü demek.</p>
-<div class="scroll"><table><thead><tr><th>Test</th><th>Rust 1.101</th><th>Mest 0.2.0</th><th>Mest 0.3.0</th></tr></thead><tbody><tr><th scope="row">Küçük bir programın boyutu<small>kelime sayacı</small></th><td>155 KB</td><td>84 KB</td><td>84 KB</td></tr>
-<tr><th scope="row">Gerçek bir projenin boyutu<small>ripgrep 14.1</small></th><td>4,73 MB</td><td>3,90 MB</td><td>3,94 MB</td></tr>
-<tr><th scope="row">Kelime sayma<small>18 MB metin</small></th><td>135 ms</td><td>139 ms</td><td>140 ms</td></tr>
-<tr><th scope="row">Metin biçimleme ve okuma<small>5 milyon satır</small></th><td>1,52 sn</td><td>1,44 sn</td><td>1,43 sn</td></tr>
-<tr><th scope="row">Sıralama<small>20 milyon sayı, 2 milyon metin</small></th><td>1,81 sn</td><td>1,81 sn</td><td>1,80 sn</td></tr>
-<tr><th scope="row">Büyük veri<small>2 GB liste ve 10 milyon eklemeli tablo</small></th><td>2,34 sn</td><td>2,19 sn</td><td>2,21 sn</td></tr>
-<tr><th scope="row">İş parçacıkları<small>aynı anda 1000 tane, 2 milyon mesaj</small></th><td>238 ms</td><td>247 ms</td><td>248 ms</td></tr>
-<tr><th scope="row">Oyun döngüsünde tipik kare<small>saniyede 60 kare, 600 MB dünya</small></th><td>2,94 ms</td><td>2,86 ms</td><td>2,91 ms</td></tr>
-<tr><th scope="row">Oyun döngüsünde yavaş kare<small>yüz kareden biri bundan yavaş</small></th><td>4,77 ms</td><td>4,56 ms</td><td>4,25 ms</td></tr>
-<tr><th scope="row">Kaynak kodda arama<small>ripgrep, Rust'ın derleyicisi ve kütüphanesi</small></th><td>573 ms</td><td>576 ms</td><td>591 ms</td></tr>
-<tr><th scope="row">En yüksek bellek kullanımı<small>büyük veri testi</small></th><td>2153 MB</td><td>2153 MB</td><td>2153 MB</td></tr>
-<tr><th scope="row">En yüksek bellek kullanımı<small>oyun döngüsü</small></th><td>669 MB</td><td>669 MB</td><td>669 MB</td></tr>
-<tr><th scope="row">Küçük bir programı derleme<small>kelime sayacı</small></th><td>1,03 sn</td><td>2,37 sn</td><td>2,46 sn</td></tr>
-<tr><th scope="row">Gerçek bir projeyi derleme<small>ripgrep, bütün paketleriyle</small></th><td>18 sn</td><td>84 sn</td><td class="win">24 sn</td></tr></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Test</th><th>Rust 1.101</th><th>Mest 0.2.0</th><th>Mest 0.3.0</th><th>Mest 0.4.0</th></tr></thead><tbody><tr><th scope="row">Küçük bir programın boyutu<small>kelime sayacı</small></th><td>155 KB</td><td>84 KB</td><td>84 KB</td><td class="lose">97 KB</td></tr>
+<tr><th scope="row">Gerçek bir projenin boyutu<small>ripgrep 14.1</small></th><td>4,73 MB</td><td>3,90 MB</td><td>3,94 MB</td><td>3,94 MB</td></tr>
+<tr><th scope="row">Kelime sayma<small>18 MB metin</small></th><td>133 ms</td><td>137 ms</td><td>137 ms</td><td>137 ms</td></tr>
+<tr><th scope="row">Metin biçimleme ve okuma<small>5 milyon satır</small></th><td>1,52 sn</td><td>1,42 sn</td><td>1,42 sn</td><td class="win">1,35 sn</td></tr>
+<tr><th scope="row">Çok sayıda küçük veri<small>okunmuş JSON dosyaları gibi belgeler</small></th><td>0,91 sn</td><td>0,88 sn</td><td>0,86 sn</td><td class="win">0,46 sn</td></tr>
+<tr><th scope="row">Sıralama<small>20 milyon sayı, 2 milyon metin</small></th><td>1,72 sn</td><td>1,70 sn</td><td>1,72 sn</td><td class="win">1,46 sn</td></tr>
+<tr><th scope="row">Büyük veri<small>2 GB liste ve 10 milyon eklemeli tablo</small></th><td>2,29 sn</td><td>2,09 sn</td><td>2,09 sn</td><td class="win">1,66 sn</td></tr>
+<tr><th scope="row">İş parçacıkları<small>aynı anda 1000 tane, 2 milyon mesaj</small></th><td>217 ms</td><td>270 ms</td><td>269 ms</td><td class="lose">317 ms</td></tr>
+<tr><th scope="row">Oyun döngüsünde tipik kare<small>saniyede 60 kare, 600 MB dünya</small></th><td>2,48 ms</td><td>2,41 ms</td><td class="win">2,21 ms</td><td class="win">1,36 ms</td></tr>
+<tr><th scope="row">Oyun döngüsünde yavaş kare<small>yüz kareden biri bundan yavaş</small></th><td>6,12 ms</td><td>6,09 ms</td><td>5,83 ms</td><td>3,95 ms</td></tr>
+<tr><th scope="row">Kaynak kodda arama<small>ripgrep, Rust'ın derleyicisi ve kütüphanesi</small></th><td>572 ms</td><td>566 ms</td><td>572 ms</td><td>568 ms</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>kelime sayma</small></th><td>42 MB</td><td>42 MB</td><td>42 MB</td><td class="win">26 MB</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>küçük veriler</small></th><td>65 MB</td><td>65 MB</td><td>65 MB</td><td class="win">51 MB</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>kaynak kodda arama</small></th><td>13 MB</td><td>13 MB</td><td>13 MB</td><td class="lose">16 MB</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>büyük veri testi</small></th><td>2153 MB</td><td>2153 MB</td><td>2153 MB</td><td class="win">2005 MB</td></tr>
+<tr><th scope="row">En yüksek bellek kullanımı<small>oyun döngüsü</small></th><td>670 MB</td><td>669 MB</td><td>668 MB</td><td>665 MB</td></tr>
+<tr><th scope="row">Küçük bir programı derleme<small>kelime sayacı</small></th><td>1,02 sn</td><td>2,28 sn</td><td>2,33 sn</td><td class="lose">2,57 sn</td></tr>
+<tr><th scope="row">Gerçek bir projeyi derleme<small>ripgrep, bütün paketleriyle</small></th><td>16 sn</td><td>77 sn</td><td class="win">22 sn</td><td>23 sn</td></tr></tbody></table></div>
 <h3 style="margin-top:40px">Geçen testler</h3>
 <p>Bunlar Rust'ın, Cargo'nun ve ripgrep'in kendi testleri, Mest ile çalıştırıldı. Kalan her testi inceledik, hiçbiri Mest'teki bir hatadan kaynaklanmıyor.</p>
-<div class="scroll"><table><thead><tr><th>Test takımı</th><th>Mest 0.2.0</th><th>Mest 0.3.0</th></tr></thead><tbody><tr><th scope="row">Standart kütüphane<small>core, alloc ve std</small></th><td>6.509 / 6.509</td><td>6.509 / 6.509</td></tr>
-<tr><th scope="row">Derleyici<small>tests/ui</small></th><td>22.094 / 22.095</td><td>22.094 / 22.095</td></tr>
-<tr><th scope="row">Üretilen kod<small>tests/codegen-llvm</small></th><td>çalıştırılmadı</td><td>792 / 792</td></tr>
-<tr><th scope="row">Baştan sona derlemeler<small>tests/run-make</small></th><td>çalıştırılmadı</td><td>359 / 361</td></tr>
-<tr><th scope="row">Cargo<small>kendi testleri</small></th><td>3.957 / 4.070</td><td>3.959 / 4.071</td></tr>
-<tr><th scope="row">ripgrep<small>kendi testleri, Mest ile derlenmiş</small></th><td>406 / 406</td><td>406 / 406</td></tr></tbody></table></div>
-<h3 style="margin-top:40px">Sırada 0.4.0 var</h3>
-<p>Sıradaki sürümde daha çok şey ölçeceğiz: işlemci zamanı, bellek ayırma sayısı, disk kullanımı ve enerji. Böylece Mest'in nerede gerçekten tasarruf ettiği, nerede henüz etmediği görülecek. Sonuçlar sürüm çıkınca bu tablolara eklenecek.</p>
+<div class="scroll"><table><thead><tr><th>Test takımı</th><th>Mest 0.2.0</th><th>Mest 0.3.0</th><th>Mest 0.4.0</th></tr></thead><tbody><tr><th scope="row">Standart kütüphane<small>core, alloc ve std</small></th><td>6.509 / 6.509</td><td>6.509 / 6.509</td><td>6.509 / 6.509</td></tr>
+<tr><th scope="row">Derleyici<small>tests/ui</small></th><td>22.094 / 22.095</td><td>22.094 / 22.095</td><td>22.094 / 22.095</td></tr>
+<tr><th scope="row">Üretilen kod<small>tests/codegen-llvm</small></th><td>çalıştırılmadı</td><td>792 / 792</td><td>792 / 792</td></tr>
+<tr><th scope="row">Baştan sona derlemeler<small>tests/run-make</small></th><td>çalıştırılmadı</td><td>359 / 361</td><td>359 / 361</td></tr>
+<tr><th scope="row">Cargo<small>kendi testleri</small></th><td>3.957 / 4.070</td><td>3.959 / 4.071</td><td>3.958 / 4.071</td></tr>
+<tr><th scope="row">ripgrep<small>kendi testleri, Mest ile derlenmiş</small></th><td>406 / 406</td><td>406 / 406</td><td>406 / 406</td></tr></tbody></table></div>
+<h3 style="margin-top:40px">Sırada 0.5.0 var</h3>
+<p>Sıradaki sürümün konusu işlemci zamanı: birbirini bekleyen iş parçacıkları ve küçük programların daha hızlı derlenmesi. Sonuçlar sürüm çıkınca bu tablolara eklenecek.</p>
+</section>
+
+<section>
+<h2>Programının ne harcadığını gör</h2>
+<p><code>mest profile</code> programını çalıştırır; harcadığı işlemci zamanını, belleği, disk kullanımını ve yeni bilgisayarlarda enerjiyi gösterir. <code>mest compare</code> aynı projeyi hem Rust hem Mest ile derleyip ikisini de ölçer. Yani bizim sayılarımıza güvenmek zorunda değilsin.</p>
+<pre><code>mest profile --runs 10
+mest compare</code></pre>
 </section>
 
 <section id="fork">
@@ -242,7 +257,7 @@ for (word, count) in words.iter().take(10) {
 
 <footer><div class="wrap"><p>Mest bağımsız bir projedir. Rust Project ya da Rust Foundation tarafından yapılmadı, incelenmedi ve onaylanmadı. "Rust", Rust Foundation'ın ticari markasıdır; burada yalnızca Mest'in neye dayandığını söylemek için geçiyor.</p></div></footer>
 <script>
-const P=[{"name": "Kelime sayacı", "rust": "155 KB", "mest": "84 KB", "r": 155, "m": 84, "scale": "Kelime sayan küçük bir program. Bir karo 1 KB. %46 daha küçük."}, {"name": "ripgrep", "rust": "4,73 MB", "mest": "3,94 MB", "r": 148, "m": 123, "scale": "ripgrep 14.1, birçok paketten oluşan bir arama aracı. Bir karo 32 KB. %17 daha küçük."}];
+const P=[{"name": "Kelime sayacı", "rust": "155 KB", "mest": "97 KB", "r": 155, "m": 97, "scale": "Kelime sayan küçük bir program. Bir karo 1 KB. %38 daha küçük."}, {"name": "ripgrep", "rust": "4,73 MB", "mest": "3,94 MB", "r": 148, "m": 123, "scale": "ripgrep 14.1, birçok paketten oluşan bir arama aracı. Bir karo 32 KB. %17 daha küçük."}];
 document.querySelectorAll(".pick button").forEach((b,i,all)=>b.onclick=()=>{
   const p=P[i];all.forEach(x=>x.setAttribute("aria-pressed",x===b));
   rs.textContent=p.rust;ms.textContent=p.mest;scale.textContent=p.scale;
