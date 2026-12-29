@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="src/tools/mest/media/hero-dark.svg">
-  <img src="src/tools/mest/media/hero-light.svg" alt="The same program drawn in tiles of 1 KB: 155 tiles built with Rust, 84 tiles built with Mest.">
+  <img src="src/tools/mest/media/hero-light.svg" alt="The same program drawn in tiles of 1 KB: 155 tiles built with Rust, 97 tiles built with Mest.">
 </picture>
 
 # Mest
 
-Mest is an open-source programming language, made as a fork of the [Rust](https://www.rust-lang.org) compiler. It uses the same code and packages as Rust and builds smaller programs that run just as fast. The compiler also warns about wasted memory, and small programs need no `fn main`.
+Mest is an open-source programming language, made as a fork of the [Rust](https://www.rust-lang.org) compiler. It uses the same code and packages as Rust and builds smaller programs. Those that handle a lot of small data also run faster and need less memory. The compiler also warns about wasted memory, and small programs need no `fn main`.
 
 There is a [website](https://meslanaa.github.io/mest/) ([Türkçe](https://meslanaa.github.io/mest/tr/)), a [guide](src/tools/mest/GUIDE.md) and a [download page](https://github.com/Meslanaa/mest/releases/latest). If you want to publish your own version, read [FORKING.md](FORKING.md).
 
@@ -58,6 +58,18 @@ for (word, count) in words.iter().take(10) {
 
 It reads one line at a time, so memory use depends on how many different words there are and not on the file size. You can run it without a project: `mest run words.mest notes.txt`. Your `.rs` files are ordinary Rust.
 
+## Less memory and processor time
+
+Rust asks Windows for every piece of memory. Mest has its own allocator, made for the way Rust programs use memory:
+
+- Rust knows the size of a block when it frees it, so small blocks need no extra bytes next to them.
+- Every thread has its own supply of blocks and rarely waits for another thread.
+- A long list grows in place. It is not copied to a new buffer each time it is full.
+
+Your code stays the same. `std::alloc::System` is still the Windows heap, and `#[global_allocator]` works as in Rust.
+
+`mest profile` runs your program and shows its processor time, memory, disk use and, on newer computers, energy. `mest compare` builds the same project with Rust and with Mest and measures both.
+
 ## Memory warnings
 
 The compiler tells you when a list is built only to be counted, and when an array is big enough to crash the program.
@@ -82,30 +94,34 @@ AI agents don't know Mest yet. Tell yours to run `mest guide` first. It prints w
 
 ## Mest and Rust
 
-We built the same source with official Rust 1.101.0 and with Mest 0.3.0, using the default release settings of each, on Windows 11 with 12 cores and 32 GB of memory. The programs printed the same results in every test.
+We built the same source with official Rust 1.101.0 and with Mest 0.4.0, using the default release settings of each, on Windows 11 with 12 cores and 32 GB of memory. The programs printed the same results in every test.
 
 | | Rust | Mest |
 |---|---:|---:|
-| Size of a small program, word counter | 155 KB | **84 KB** |
+| Size of a small program, word counter | 155 KB | **97 KB** |
 | Size of a real project, ripgrep 14.1 | 4.73 MB | **3.94 MB** |
-| Counting words, 18 MB of text | 135 ms | 140 ms |
-| Text formatting and parsing, 5 million lines | 1.52 s | **1.43 s** |
-| Sorting, 20 million numbers, 2 million strings | 1.81 s | 1.80 s |
-| Large data, 2 GB list and a map with 10 million inserts | 2.34 s | **2.21 s** |
-| Threads, 1000 at once, 2 million messages | **238 ms** | 248 ms |
-| Typical frame of a game loop, 60 frames per second, 600 MB world | 2.94 ms | 2.91 ms |
-| Slow frame of a game loop, one in a hundred is slower | 4.77 ms | 4.25 ms |
-| Searching source code, ripgrep, Rust's compiler and library | 573 ms | 591 ms |
-| Peak memory, large data test | 2153 MB | 2153 MB |
-| Peak memory, game loop | 669 MB | 669 MB |
-| Building a small program, word counter | **1.03 s** | 2.46 s |
-| Building a real project, ripgrep, all packages | **18 s** | 24 s |
+| Counting words, 18 MB of text | 133 ms | 137 ms |
+| Text formatting and parsing, 5 million lines | 1.52 s | **1.35 s** |
+| Many small pieces of data, documents like parsed JSON files | 0.91 s | **0.46 s** |
+| Sorting, 20 million numbers, 2 million strings | 1.72 s | **1.46 s** |
+| Large data, 2 GB list and a map with 10 million inserts | 2.29 s | **1.66 s** |
+| Threads, 1000 at once, 2 million messages | **217 ms** | 317 ms |
+| Typical frame of a game loop, 60 frames per second, 600 MB world | 2.48 ms | **1.36 ms** |
+| Slow frame of a game loop, one in a hundred is slower | 6.12 ms | 3.95 ms |
+| Searching source code, ripgrep, Rust's compiler and library | 572 ms | 568 ms |
+| Peak memory, counting words | 42 MB | **26 MB** |
+| Peak memory, small pieces of data | 65 MB | **51 MB** |
+| Peak memory, searching source code | **13 MB** | 16 MB |
+| Peak memory, large data test | 2153 MB | **2005 MB** |
+| Peak memory, game loop | 670 MB | 665 MB |
+| Building a small program, word counter | **1.02 s** | 2.57 s |
+| Building a real project, ripgrep, all packages | **16 s** | 23 s |
 
 A result in bold is better by more than 4%. Smaller differences are within normal variation. The slow frame of the game loop changes by more than 10% from run to run, so neither result is in bold.
 
-Building still takes longer with Mest. ripgrep needs about 30% more time than with Rust, where Mest 0.2.0 needed more than four times as long. Small programs take two to five times as long, up to six seconds in our tests. The [guide](src/tools/mest/GUIDE.md) shows how to use Rust's own settings, which build faster and give a bigger program.
+Building still takes longer with Mest. ripgrep needs 30 to 40% more time than with Rust, where Mest 0.2.0 needed more than four times as long. Small programs take two to five times as long, up to seven seconds in our tests. The [guide](src/tools/mest/GUIDE.md) shows how to use Rust's own settings, which build faster and give a bigger program.
 
-Part of the size difference comes from settings you can also turn on in Rust, and in ripgrep they account for most of it. Memory use was the same in these tests, because the programs fill it with their own data.
+Part of the size difference comes from settings you can also turn on in Rust, and in ripgrep they account for most of it. The speed and memory come from Mest's own allocator. When many threads do nothing but send tiny messages through one channel, Mest is slower than Rust.
 
 The website shows [how each version did](https://meslanaa.github.io/mest/#versions). To repeat the measurements, use [`src/tools/mest/bench/run.py`](src/tools/mest/bench/run.py).
 
@@ -119,7 +135,7 @@ The website shows [how each version did](https://meslanaa.github.io/mest/#versio
 | Platforms | Nearly all | 64-bit Windows for now |
 | rustfmt, Clippy, editor support | Yes | Not included. They work on your `.rs` files |
 
-All 6,509 tests of Rust's core, alloc and std pass with the small library. Of 22,095 compiler tests, 22,094 pass, and the last one also fails with official Rust on the same computer. Of the 4,071 Cargo tests that ran, 3,959 pass. 5 fail because Mest has different default settings, and the rest come from the test computer (Turkish Windows messages, no permission for symlinks) or from parts that Mest leaves out. ripgrep's own 406 tests pass.
+All 6,509 tests of Rust's core, alloc and std pass with the small library. Of 22,095 compiler tests, 22,094 pass, and the last one also fails with official Rust on the same computer. Of the 4,071 Cargo tests that ran, 3,958 pass. 5 fail because Mest has different default settings, and the rest come from the test computer (Turkish Windows messages, no permission for symlinks) or from parts that Mest leaves out. ripgrep's own 406 tests pass.
 
 ## Build it yourself
 
