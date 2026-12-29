@@ -197,7 +197,7 @@ const fn size_of_class(class: usize) -> usize {
 #[inline]
 pub unsafe fn alloc(layout: Layout) -> *mut u8 {
     if !small(layout) {
-        return unsafe { if huge::huge(layout) { huge::alloc(layout.size(), false) } else { os::alloc(layout) } };
+        return unsafe { if huge::huge(layout) && os::in_program() { huge::alloc(layout.size(), false) } else { os::alloc(layout) } };
     }
     let class = class_of(layout);
     let heap = os::heap();
@@ -212,13 +212,16 @@ pub unsafe fn alloc(layout: Layout) -> *mut u8 {
             }
         }
     }
+    if heap.is_null() && !os::in_program() {
+        return unsafe { os::alloc(layout) };
+    }
     unsafe { alloc_slow(heap, class) }
 }
 
 #[inline(never)]
 pub unsafe fn alloc_zeroed(layout: Layout) -> *mut u8 {
-    if !small(layout) {
-        return unsafe { if huge::huge(layout) { huge::alloc(layout.size(), false) } else { os::alloc_zeroed(layout) } };
+    if !small(layout) || !os::in_program() {
+        return unsafe { if huge::huge(layout) && os::in_program() { huge::alloc(layout.size(), false) } else { os::alloc_zeroed(layout) } };
     }
     unsafe {
         let p = alloc(layout);
@@ -232,12 +235,15 @@ pub unsafe fn alloc_zeroed(layout: Layout) -> *mut u8 {
 #[inline]
 pub unsafe fn dealloc(p: *mut u8, layout: Layout) {
     if !small(layout) {
-        return unsafe { if huge::huge(layout) { huge::dealloc(p) } else { os::dealloc(p, layout) } };
+        return unsafe { if huge::huge(layout) && os::in_program() { huge::dealloc(p) } else { os::dealloc(p, layout) } };
     }
     unsafe {
         let page = page_of(p);
         let block: *mut Block = p.cast();
         let heap = os::heap();
+        if heap.is_null() && !os::in_program() {
+            return os::dealloc(p, layout);
+        }
         if (*page).owner != heap {
             return dealloc_remote(page, block);
         }
@@ -254,6 +260,9 @@ pub unsafe fn dealloc(p: *mut u8, layout: Layout) {
 #[inline(never)]
 pub unsafe fn realloc(p: *mut u8, old: Layout, size: usize) -> *mut u8 {
     unsafe {
+        if !os::in_program() {
+            return os::realloc(p, old, size);
+        }
         let new = Layout::from_size_align_unchecked(size, old.align());
         if small(old) && small(new) && class_of(old) == class_of(new) {
             return p;

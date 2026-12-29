@@ -73,6 +73,28 @@ mod os {
         }
     }
 
+    /// Whether this code is part of a program and not of a DLL.
+    ///
+    /// A DLL always uses the Windows heap. If the library itself is a DLL, the program can have
+    /// another allocator, and memory from one side is freed on the other. With the Windows heap
+    /// on both sides that works. Other DLLs could be unloaded, and nobody would free the pages.
+    ///
+    /// A thread has a heap only if this is true, so the quick paths need not ask.
+    #[inline]
+    pub fn in_program() -> bool {
+        const DLL: u16 = 0x2000;
+        unsafe extern "C" {
+            #[link_name = "__ImageBase"]
+            static IMAGE: u8;
+        }
+        // SAFETY: every module starts with these headers, which the linker writes.
+        unsafe {
+            let image = &raw const IMAGE;
+            let headers = image.add(60).cast::<u32>().read() as usize;
+            image.add(headers + 22).cast::<u16>().read() & DLL == 0
+        }
+    }
+
     /// Lets another thread run for a moment.
     pub fn pause() {
         crate::thread::yield_now();
