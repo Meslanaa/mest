@@ -11,6 +11,8 @@
 //!   the page onto the owner's `returned` list, where the owner looks before it takes a new page.
 //! - The owner may sleep for long. If many pages wait for it, the thread that frees the last
 //!   block of a page gives the memory of the blocks back to the system itself.
+//! - When the process ends, Windows stops all other threads wherever they are, also while they
+//!   hold the lock. The last thread then goes on without it, see `Lock::lock`.
 //! - When a thread ends, its heap waits as a whole for the next new thread. Heaps are never freed,
 //!   so a page's owner always stays valid.
 
@@ -487,6 +489,10 @@ unsafe fn collect(heap: *mut Heap) {
             let mut now = (*page).remote.load(Ordering::Acquire);
             let remote = loop {
                 if Remote::unpack(now).first == Remote::GIVING {
+                    if os::ending() {
+                        // The other thread was stopped and will never finish.
+                        break Remote::NONE;
+                    }
                     // This takes one system call. The other thread may have lost its core.
                     os::pause();
                     now = (*page).remote.load(Ordering::Acquire);
@@ -497,7 +503,9 @@ unsafe fn collect(heap: *mut Heap) {
                     Err(other) => now = other,
                 }
             };
-            if remote.first == Remote::GIVEN {
+            if remote == Remote::NONE {
+                // Left alone, the process is ending.
+            } else if remote.first == Remote::GIVEN {
                 give_back(page);
             } else {
                 let first: *mut Block = page.byte_add(remote.first as usize).cast();
@@ -546,7 +554,12 @@ const NONE: (*mut Page, *mut Arena) = (null_mut(), null_mut());
 #[inline(never)]
 unsafe fn take_page() -> (*mut Page, *mut Arena) {
     unsafe {
-        let guard = GLOBAL.lock.lock();
+        let Some(guard) = GLOBAL.lock.lock() else {
+            // Nothing that the threads share can be used any more, but what runs now may still
+            // need memory. The system starts every reservation at a multiple of 64 KB.
+            let page = os::reserve(PAGE);
+            return if !page.is_null() && os::commit(page, PAGE) { (page.cast(), null_mut()) } else { NONE };
+        };
         let shared = GLOBAL.shared.get();
         if (*shared).free.is_null() && (*shared).fresh_count == 0 {
             // Before the program grows, look for memory that ended threads left behind.
@@ -554,7 +567,7 @@ unsafe fn take_page() -> (*mut Page, *mut Arena) {
             if !heap.is_null() {
                 drop(guard);
                 trim(heap);
-                let guard = GLOBAL.lock.lock();
+                let Some(guard) = GLOBAL.lock.lock() else { return NONE };
                 (*heap).idle = (*shared).idle;
                 (*shared).idle = heap;
                 let page = free_page(shared);
@@ -660,7 +673,10 @@ unsafe fn commit(shared: *mut Shared) -> bool {
 #[optimize(size)]
 unsafe fn release(page: *mut Page) {
     unsafe {
-        let _guard = GLOBAL.lock.lock();
+        let Some(_guard) = GLOBAL.lock.lock() else { return };
+        if (*page).arena.is_null() {
+            return;
+        }
         let shared = GLOBAL.shared.get();
         let keep = (*shared).keep.min(((*shared).committed / 2).max(KEEP));
         if (*shared).free_count < keep {
@@ -676,7 +692,7 @@ unsafe fn release(page: *mut Page) {
 /// Like `release`, for a page whose blocks have no memory any more.
 #[optimize(size)]
 unsafe fn give_back(page: *mut Page) {
-    let _guard = GLOBAL.lock.lock();
+    let Some(_guard) = GLOBAL.lock.lock() else { return };
     unsafe { uncommit(page) };
 }
 
@@ -717,13 +733,14 @@ unsafe fn trim(heap: *mut Heap) {
 #[inline(never)]
 unsafe fn start_thread() -> *mut Heap {
     unsafe {
-        let guard = GLOBAL.lock.lock();
-        let shared = GLOBAL.shared.get();
-        let mut heap = (*shared).idle;
-        if !heap.is_null() {
-            (*shared).idle = (*heap).idle;
+        let mut heap = null_mut();
+        if let Some(_guard) = GLOBAL.lock.lock() {
+            let shared = GLOBAL.shared.get();
+            heap = (*shared).idle;
+            if !heap.is_null() {
+                (*shared).idle = (*heap).idle;
+            }
         }
-        drop(guard);
         if heap.is_null() {
             heap = os::alloc(Layout::new::<Heap>()).cast();
             if heap.is_null() {
@@ -747,7 +764,7 @@ unsafe fn start_thread() -> *mut Heap {
 pub unsafe fn end_thread(heap: *mut Heap) {
     unsafe {
         trim(heap);
-        let _guard = GLOBAL.lock.lock();
+        let Some(_guard) = GLOBAL.lock.lock() else { return };
         let shared = GLOBAL.shared.get();
         (*heap).idle = (*shared).idle;
         (*shared).idle = heap;

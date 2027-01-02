@@ -1,6 +1,6 @@
 # Mest guide (for AI agents and developers)
 
-Mest 0.4.0 is a fork of Rust 1.101.0. The language, the standard library API and
+Mest 0.4.1 is a fork of Rust 1.101.0. The language, the standard library API and
 crates.io packages are the same as in Rust 1.101.0. Every `.rs` file is ordinary
 Rust. The only addition to the language is the short form of the main file below.
 

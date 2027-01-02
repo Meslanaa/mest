@@ -29,6 +29,8 @@ mod os {
     windows_link::link!("kernel32.dll" "system" fn VirtualAlloc(address: *const c_void, size: usize, kind: u32, access: u32) -> *mut c_void);
     windows_link::link!("kernel32.dll" "system" fn VirtualFree(address: *mut c_void, size: usize, kind: u32) -> i32);
 
+    windows_link::link!("ntdll.dll" "system" fn RtlDllShutdownInProgress() -> u8);
+
     /// The library's own lock, because `std::sync::Mutex` also keeps track of panics.
     pub struct Lock(Mutex);
     pub struct Guard<'a>(&'a Mutex);
@@ -37,9 +39,15 @@ mod os {
         pub const fn new() -> Lock {
             Lock(Mutex::new())
         }
-        pub fn lock(&self) -> Guard<'_> {
-            self.0.lock();
-            Guard(&self.0)
+        /// Returns `None` if the process is ending and a thread that no longer exists has the lock.
+        pub fn lock(&self) -> Option<Guard<'_>> {
+            if !self.0.try_lock() {
+                if ending() {
+                    return None;
+                }
+                self.0.lock();
+            }
+            Some(Guard(&self.0))
         }
     }
 
@@ -93,6 +101,12 @@ mod os {
             let headers = image.add(60).cast::<u32>().read() as usize;
             image.add(headers + 22).cast::<u16>().read() & DLL == 0
         }
+    }
+
+    /// Whether the process is ending. From then on this is its only thread.
+    pub fn ending() -> bool {
+        // SAFETY: the function only reads a flag.
+        unsafe { RtlDllShutdownInProgress() != 0 }
     }
 
     /// Lets another thread run for a moment.
