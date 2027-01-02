@@ -430,6 +430,8 @@ fn poison_wait_timeout_wake() {
         // spurious wakeups mean this isn't necessarily true
         // so execute test again, if not notified
         if !notified.load(Ordering::Relaxed) {
+            // `t` needs the lock if the wakeup came before it ran.
+            drop(g);
             t.join().unwrap();
             continue;
         }
@@ -470,6 +472,8 @@ fn nonpoison_wait_timeout_wake() {
         // spurious wakeups mean this isn't necessarily true
         // so execute test again, if not notified
         if !notified.load(Ordering::Relaxed) {
+            // `t` needs the lock if the wakeup came before it ran.
+            drop(g);
             t.join().unwrap();
             continue;
         }

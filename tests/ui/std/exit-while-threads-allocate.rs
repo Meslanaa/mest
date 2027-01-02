@@ -1,6 +1,7 @@
 //! Mest's allocator: a process that ends while other threads allocate must not wait for a lock that
 //! a stopped thread still holds.
 //@ run-pass
+//@ edition: 2021
 //@ needs-threads
 //@ needs-subprocess
 //@ only-windows
